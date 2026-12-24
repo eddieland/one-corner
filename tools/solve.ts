@@ -202,7 +202,7 @@ function solve(corner: Corner, generations: number): { plan: Plan; timeS: number
 
 const only = process.argv[2] ?? 'all'
 const generations = Number(process.argv[3] ?? 300)
-const kind = kindOf(process.argv[4])
+const kind = kindOf(process.argv[4]) ?? FIRST
 const OUT = new URL(`../src/core/better${kind === FIRST ? '' : `-${kind.id}`}.json`, import.meta.url)
 for (const spec of CORNERS) {
     if (only !== 'all' && only !== spec.id) {

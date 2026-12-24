@@ -274,6 +274,7 @@ body {
     font-weight: 700;
     font-size: 15px;
     line-height: 1.1;
+    white-space: nowrap;
     pointer-events: auto;
 }
 .oc-switches .is-off {
@@ -296,6 +297,15 @@ body {
     font-size: 15px;
     text-shadow: 0 1px 0 var(--dark);
 }
+@media (max-width: 350px) {
+    .oc-switches button {
+        padding: 8px 9px;
+        font-size: 13px;
+    }
+    .oc-cars {
+        gap: 4px;
+    }
+}
 .oc-cars .is-here {
     background: var(--paper);
     color: var(--dark);
@@ -311,6 +321,10 @@ body {
 @media (orientation: landscape) {
     .is-review .oc-switches {
         top: calc(env(safe-area-inset-top) + 122px);
+    }
+    /* Low and wide: one line for all of them. */
+    .oc-cars {
+        flex-basis: auto;
     }
     .oc-long {
         height: min(68%, 350px);
@@ -599,6 +613,7 @@ body {
     opacity: 0.85;
 }
 .oc-sign {
+    z-index: 1;
     position: absolute;
     translate: -50% -100%;
     padding: 3px 9px 4px;
@@ -649,4 +664,14 @@ body {
 .no-picture small {
     overflow-wrap: anywhere;
     opacity: 0.75;
+}
+
+/* Upright and very low: no room for the key beside the buttons. */
+@media (orientation: portrait) and (max-height: 520px) {
+    .oc-key {
+        display: none;
+    }
+    .is-review .oc-switches {
+        top: calc(env(safe-area-inset-top) + 118px);
+    }
 }

@@ -130,7 +130,9 @@ leave out that the engine steps back.
 - **Sound.** A hiss that grows with the work, then a voice for each end: the front groans and flutters, the rear howls
   and falls in pitch. The engine steps back a little.
 - **Tires** take on color from the same moment, front and rear apart.
-- **The steering ring** has a mark on each side where the front tires give their most. Braking moves the marks in.
+- **The steering ring** has a mark on each side where the front tires give their most. In a bend the two differ. In
+  Steady and Lively braking moves them in. Lively's front wheels follow the thumb a little late, so there they can slide
+  for a moment inside the mark.
 - **The camera** follows where the car goes and not where it points, so a slide is seen as an angle. The horizon tips by
   a degree and a half for each g, and the picture trembles a little before the tires let go.
 

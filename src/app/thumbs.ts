@@ -25,8 +25,10 @@ export interface Thumbs {
     setLong: (long: boolean) => void
     /** Where on the long pedal the back begins to slide and the front wheels lock, each from 0 to 1. */
     markLimits: (gas: number, brake: number) => void
-    /** Where on the way to each side the front tires give their most, as steering from 0 to 1. Null hides the marks. */
-    markSteer: (most: number | null) => void
+    /** Where to the left and to the right the front tires give their most, as steering from 0 to 1. */
+    markSteer: (toLeft: number, toRight: number) => void
+    /** No marks, and a knob that says nothing. */
+    hideSteerMarks: () => void
 }
 
 interface Pad {
@@ -47,6 +49,11 @@ function toward(value: number, goal: number, dtS: number, quick: number): number
     return value + Math.max(-quick * dtS, Math.min(quick * dtS, goal - value))
 }
 
+/** Where the knob's edge is when the thumb steers this much. */
+function markAt(steer: number): number {
+    return steerPart(steer) * KNOB_WAY_PX + KNOB_PX / 2
+}
+
 export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs {
     const makePad = (side: string): Pad => {
         const ring = el('div', `oc-pad oc-pad-${side}`)
@@ -57,11 +64,8 @@ export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs 
     }
     const left = makePad('steer')
     const right = makePad('pedal')
-    const ends = [-1, 1].map((side) => {
-        const mark = el('i', 'oc-most')
-        left.ring.append(mark)
-        return { side, mark }
-    })
+    const [mostLeft, mostRight] = [el('i', 'oc-most'), el('i', 'oc-most')]
+    left.ring.append(mostLeft, mostRight)
     // The long pedal: a thin bar at the very edge, so that the thumb stands beside it and the road stays free.
     const bar = el('div', 'oc-long')
     const fill = el('i', 'oc-fill')
@@ -224,15 +228,15 @@ export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs 
             slides.style.opacity = gas < 0.95 ? '1' : '0'
             locks.style.opacity = brake < 0.95 ? '1' : '0'
         },
-        markSteer(most) {
-            left.ring.classList.toggle('has-most', most !== null)
-            if (most === null) {
-                return
-            }
-            for (const { side, mark } of ends) {
-                mark.style.transform = `translateX(${side * (steerPart(most) * KNOB_WAY_PX + KNOB_PX / 2)}px)`
-            }
-            left.ring.dataset['push'] = Math.abs(thumbs.steer) > most ? 'over' : ''
+        markSteer(toLeft, toRight) {
+            left.ring.classList.add('has-most')
+            mostLeft.style.transform = `translateX(${-markAt(toLeft)}px)`
+            mostRight.style.transform = `translateX(${markAt(toRight)}px)`
+            left.ring.dataset['push'] = thumbs.steer > toLeft || -thumbs.steer > toRight ? 'over' : ''
+        },
+        hideSteerMarks() {
+            left.ring.classList.remove('has-most')
+            left.ring.dataset['push'] = ''
         },
     }
     return thumbs

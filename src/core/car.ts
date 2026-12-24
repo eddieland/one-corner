@@ -418,10 +418,12 @@ export function driftFromRoad(car: Car, corner: Corner): number {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
-/** How far over the thumb may be until the front tires have given their most, 0 to 1. A brake leaves them less. */
-export function thumbLimit(car: Car, corner: Corner): number {
+/**
+ * How far over to one side, 1 left and -1 right, the thumb may be until the front tires have given their most, 0 to 1.
+ * In a bend the two sides differ: the car already turns one way. A brake leaves the tires of the new cars less.
+ */
+export function thumbLimit(car: Car, corner: Corner, side: 1 | -1): number {
     const v = Math.max(4, car.speed)
-    const side = Math.sign(car.steer) || 1
     const braked = corner.kind.wheels ? (car.rimFront - v) / v / BEST_ALONG : 0
     const best = bestSlip(corner.kind, gripAt(corner, car.s, car.n)) * Math.sqrt(Math.max(0, 1 - braked * braked))
     const turns = Math.atan2(car.side + TO_FRONT_M * car.yawRate, v) - Math.atan2(car.side, v)

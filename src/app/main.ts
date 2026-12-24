@@ -216,7 +216,8 @@ class Game {
         if (spec === undefined) {
             throw new Error('no corners')
         }
-        this.kind = kindOf(query.get('car') ?? this.switches.car)
+        // The address opens a car once. Only a tap keeps it.
+        this.kind = kindOf(query.get('car')) ?? kindOf(this.switches.car) ?? FIRST
         this.telling = query.get('tell')
         this.corner = layCorner(spec, this.kind)
         this.better = betterDrive(this.betters, this.corner)
@@ -275,11 +276,16 @@ class Game {
 
     /** Another car, on the same corner. */
     private take(id: string): void {
-        if (this.changing || id === this.kind.id) {
+        const kind = kindOf(id)
+        if (this.changing || kind === undefined) {
             return
         }
-        this.sound.wake()
-        this.enter(this.corner.spec, kindOf(id))
+        this.switches.car = id
+        this.keepSwitches()
+        if (kind !== this.kind) {
+            this.sound.wake()
+            this.enter(this.corner.spec, kind)
+        }
     }
 
     pick(id: string): void {
@@ -300,8 +306,7 @@ class Game {
         void this.front.wipe(() => {
             this.view.dispose()
             this.kind = kind
-            this.switches.car = kind.id
-            this.keepSwitches()
+            this.showSwitches()
             this.corner = layCorner(spec, kind)
             this.better = betterDrive(this.betters, this.corner)
             this.help = new Help(this.corner)
@@ -371,7 +376,9 @@ class Game {
         if (this.mode === 'drive') {
             pedalLimits(car, corner, this.limits)
             this.thumbs.markLimits(this.limits.gas, this.limits.brake)
-            this.thumbs.markSteer(this.tells ? thumbLimit(car, corner) : null)
+            if (this.tells) {
+                this.thumbs.markSteer(thumbLimit(car, corner, 1), thumbLimit(car, corner, -1))
+            }
         }
         const off = MathUtils.clamp((Math.abs(car.n) - HALF_ROAD_M - 0.3) / 1.2, 0, 1)
         this.sound.drive(car, off, this.mode === 'drive', this.tells, view.poster.wet === true)
@@ -418,6 +425,7 @@ class Game {
         this.ghostM = 0
         this.thinking = null
         this.thumbs.newDrive()
+        this.thumbs.hideSteerMarks()
         this.view.hideLines()
         this.view.liftPen()
         this.view.ghost.root.visible = mode === 'drive' && this.memory.best !== null
@@ -434,6 +442,7 @@ class Game {
             this.begin('show')
             return
         }
+        this.thumbs.hideSteerMarks()
         const drive = lost ? this.recorder.giveUp() : this.recorder.drive
         const off = lost || isOff(drive)
         const { memory } = this

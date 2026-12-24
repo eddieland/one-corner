@@ -87,16 +87,18 @@ test('the red mark on the long pedal is where the front wheels lock', () => {
     }
 })
 
-test('the mark on the steering ring is where the front tires give their most', () => {
+test('the marks on the steering ring are where the front tires give their most, each side for itself', () => {
     for (const kind of KINDS) {
         const flat = layCorner(FLAT, kind)
-        for (const part of [0.9, 1.1]) {
+        for (const [side, part] of ([1, -1] as const).flatMap((way) => [[way, 0.9] as const, [way, 1.1] as const])) {
             const car = createCar()
             placeCar(car, flat)
             for (let i = 0; i < 400; i++) {
-                stepCar(car, flat, thumbLimit(car, flat) * part, 0.3)
+                stepCar(car, flat, side * thumbLimit(car, flat, side) * part, 0.3)
             }
             assert.equal(car.pushFront > 1, part > 1, `${kind.id}: ${car.pushFront}`)
+            const back = thumbLimit(car, flat, side === 1 ? -1 : 1)
+            assert.ok(back < thumbLimit(car, flat, side) - 0.1, `${kind.id}: the way back out of a bend is shorter`)
         }
     }
 })
