@@ -55,7 +55,8 @@ jobs:
           else
             api git/refs -f ref="refs/heads/preview/$NUMBER" -f sha="$commit" --silent
           fi
-          address="https://$PROJECT-git-preview-$NUMBER-$TEAM.vercel.app"
+          # Vercel leaves the dots of a name out of its addresses.
+          address="https://${PROJECT//./}-git-preview-$NUMBER-$TEAM.vercel.app"
           state=pending
           for _ in $(seq 30); do
             sleep 3
