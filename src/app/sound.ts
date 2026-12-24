@@ -152,13 +152,14 @@ export function createSound(
         ease(voices.out.gain, 1 - 0.35 * most * dry, 0.05)
         ease(voices.scrub.gain.gain, dry * (most * 0.22 + most ** 3 * 0.2 + gone * 0.1), 0.02)
         ease(voices.scrub.filter.frequency, 520 + most * 900 + (wet ? 900 : 0), 0.03)
-        const rubber = wet ? 0.35 : 1
+        // Both ends at once would be too loud for the speaker.
+        const rubber = (wet ? 0.35 : 1) * (1 - 0.45 * Math.min(frontGone, rearGone))
         ease(voices.howl.gain, dry * rubber * (rear ** 4 * 0.05 + rearGone * 0.17), 0.02)
         const cry = 520 + rear * 260 - rearGone * 230 + Math.sin(now * 31) * 18 * rearGone
         for (const { cry: voice, ratio } of voices.cries) {
             ease(voice.frequency, cry * ratio, 0.02)
         }
-        ease(voices.groan.gain, dry * rubber * (front ** 4 * 0.12 + frontGone * 0.3), 0.02)
+        ease(voices.groan.gain, dry * rubber * (front ** 4 * 0.12 + frontGone * 0.17), 0.02)
         ease(voices.low.frequency, 205 - front * 40 - frontGone * 45, 0.03)
         ease(voices.beats.gain, 0.15 + frontGone * 0.7, 0.03)
     }

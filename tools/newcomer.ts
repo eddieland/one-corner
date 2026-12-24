@@ -13,7 +13,7 @@ import { HALF_ROAD_M, gripAt, layCorner, placeOnRoad, readAt } from '../src/core
 import type { Corner } from '../src/core/corner.ts'
 import { CORNERS } from '../src/core/corners.ts'
 import { Help } from '../src/core/help.ts'
-import { kindOf } from '../src/core/kinds.ts'
+import { FIRST, kindOf } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import type { Rng } from '../src/core/rng.ts'
 
@@ -245,7 +245,7 @@ if (process.argv[1]?.endsWith('newcomer.ts') === true) {
     )
     const [, , only = 'all', car] = process.argv
     for (const spec of CORNERS.filter((one) => only === 'all' || one.id === only)) {
-        const corner = layCorner(spec, kindOf(car))
+        const corner = layCorner(spec, kindOf(car) ?? FIRST)
         const cells = all.map((controls) => {
             const share = shareOnRoad(corner, controls, 60)
             return `${percent(share.onRoad)} |${percent(share.withinThree)}`.padStart(22)

@@ -138,7 +138,7 @@ export function mend(faults: Faults, hint: Hint): Faults {
 
 if (process.argv[1]?.endsWith('bot.ts') === true) {
     for (const spec of CORNERS) {
-        const corner = layCorner(spec, kindOf(process.argv[2]))
+        const corner = layCorner(spec, kindOf(process.argv[2]) ?? FIRST)
         const better = betterOf(corner)
         let faults: Faults = { earlyM: 16, drop: 1, gasM: 9, middle: 0.8, shake: 0.35, caution: 0.22 }
         const rng = createRng(3).fork(spec.id)

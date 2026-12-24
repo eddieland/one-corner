@@ -79,6 +79,6 @@ export const LIVELY: Kind = {
 export const KINDS: readonly Kind[] = [FIRST, STEADY, LIVELY]
 
 /** The car with this id, or the first one. */
-export function kindOf(id: string | null | undefined): Kind {
-    return KINDS.find((kind) => kind.id === id) ?? FIRST
+export function kindOf(id: string | null | undefined): Kind | undefined {
+    return KINDS.find((kind) => kind.id === id)
 }
