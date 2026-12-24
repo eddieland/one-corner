@@ -18,6 +18,7 @@ npm run build && npm run drive  # opens the built page as a phone and drives one
 npm run drive -- --at <address> # the same on a page that is already up, at its real address
 npm run bot                     # a clumsy driver that listens to the coach, try by try
 npm run newcomer                # a late, shaking thumb: the README's tables; add a corner's id for one row
+npm run track                   # the car through a real car's tests: docs/car.md
 npm run solve -- goat           # searches the better driver of one corner again and rewrites src/core/better.json
 ```
 
@@ -51,7 +52,7 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   help, which only takes pedal away or brakes, never steers, never gives gas, and can be switched off.
 - **`noindex` stays, and nothing links to the page**, until the owner says otherwise. That includes the README.
 - **This repository is public.** Nothing in it, in its pull requests or in the game about the owner, their devices or
-  their accounts, and no names of other games.
+  their accounts, and no names of other games. Only a page in `docs` may name one, as the source of something read.
 - **The coach says only what is true.** Its hint is found by driving the same try again with one piece changed. A time
   it names is a time that was won there, and where the help worked the pedal, it does not blame the thumb.
 

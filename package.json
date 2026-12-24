@@ -17,6 +17,7 @@
     "drive": "node tools/drive.ts",
     "bot": "node tools/bot.ts",
     "newcomer": "node tools/newcomer.ts",
+    "track": "node tools/track.ts",
     "solve": "node tools/solve.ts"
   },
   "dependencies": {
