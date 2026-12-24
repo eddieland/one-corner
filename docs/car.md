@@ -63,48 +63,54 @@ stays is for a player to say, and until then the first one is what everybody dri
 
 One change after the other, each on top of the ones before it:
 
-| What changes                                                           | What it moves                                                | before | after  |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------ | ------ | ------ |
-| Wheels have a speed of their own; one grip for every direction         | Largest slide, full gas in a bend at 60 km/h                 | 8 deg  | 22 deg |
-|                                                                        | 0 to 100 km/h                                                | 4.42 s | 4.87 s |
-|                                                                        | 100 km/h to 0                                                | 35.3 m | 39.4 m |
-| The engine holds back with no gas (400 N)                              | 100 km/h to 0                                                | 39.4 m | 37.8 m |
-|                                                                        | Turning after a lift at 80 km/h                              | 106 %  | 109 %  |
-| A bank presses the car down                                            | The Bowl's bank at 100 km/h                                  | 1.66 g | 2.40 g |
-| A wet tire gives its most at a smaller slip                            | Thumb at which it lets go in the rain                        | 0.64   | 0.55   |
-| Front wheels turn no faster than hands; a tire answers after 0.2 m     | Nothing these tests see. Hands are too slow for a fast slide |        |        |
-| **Steady**: a little less held back, a wing at the rear, softer brakes | Swing back from 30 degrees, a whole thumb against it         | 37 deg | 53 deg |
-| **Lively**: hardly anything held back, the rear nearer its limit       | The same                                                     | 53 deg | 78 deg |
-|                                                                        | Largest slide, a third of the brake in a bend                | 9 deg  | 39 deg |
-|                                                                        | Largest slide, full gas in a bend at 60 km/h                 | 22 deg | 28 deg |
+| What changes                                                           | What it moves                                        | before | after  |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ------ |
+| Wheels have a speed of their own; one grip for every direction         | Largest slide, full gas in a bend at 60 km/h         | 8 deg  | 22 deg |
+|                                                                        | 0 to 100 km/h                                        | 4.42 s | 4.87 s |
+|                                                                        | 100 km/h to 0                                        | 35.3 m | 39.4 m |
+| The engine holds back with no gas (400 N)                              | 100 km/h to 0                                        | 39.4 m | 37.8 m |
+|                                                                        | Turning after a lift at 80 km/h                      | 106 %  | 109 %  |
+| A bank presses the car down                                            | The Bowl's bank at 100 km/h                          | 1.66 g | 2.40 g |
+| A wet tire gives its most at a smaller slip                            | Thumb at which it lets go in the rain                | 0.64   | 0.55   |
+| Front wheels turn no faster than hands; a tire answers after 0.2 m     | Tail out 30 degrees, thumb let go: back in           | 0.85 s | 0.99 s |
+|                                                                        | The same from 45 degrees                             | 2.62 s | spins  |
+| **Steady**: a little less held back, a wing at the rear, softer brakes | Swing back from 30 degrees, a whole thumb against it | 37 deg | 53 deg |
+|                                                                        | From 45 degrees, thumb let go                        | spins  | 1.93 s |
+| **Lively**: hardly anything held back, the rear nearer its limit       | Swing back from 30 degrees, a whole thumb against it | 53 deg | 78 deg |
+|                                                                        | Largest slide, a third of the brake in a bend        | 9 deg  | 39 deg |
+|                                                                        | Largest slide, full gas in a bend at 60 km/h         | 22 deg | 28 deg |
 
-What got no better, or worse: understeer stays at 0.4 deg/g; lifting off still does little; the bank gives 2.4 g and not
-2.6; and 0 to 100 is now a little slow beside the real ones, because wheels and engine have to be spun up as well.
+What got no better, or worse: understeer is 0.4 degrees for each g, where the first car has 0.3; lifting off still does
+little; the bank gives 2.4 g and not 2.6; and 0 to 100 is now a little slow beside the real ones, because wheels and
+engine have to be spun up as well.
 
 Tried and thrown away: a rear with only 2 % more grip than the front spins by itself at 180 km/h, so the wing came in. A
 help that took pedal away when the car turned too fast let a newcomer off the road far more often. What works is what
-real cars have: with the help on, it brakes one front wheel against a tail that swings.
+real cars have: with the help on, one front wheel is braked while the car turns faster than its path.
+
+Not everything is harder: from 45 degrees, where the first car spins, Steady comes back in 1.93 s and Lively in 1.40 s
+if the thumb lets go. What they punish is a thumb that holds on.
 
 A newcomer with a late, shaking thumb (`npm run newcomer`, 60 people, three tries each) stays on the road this often:
 
 |               | As before, help on | Steady | Lively | As before, no help | Steady | Lively |
 | ------------- | ------------------ | ------ | ------ | ------------------ | ------ | ------ |
 | The Elbow     | 100 %              | 100 %  | 100 %  | 42 %               | 43 %   | 43 %   |
-| Goat Turn     | 96 %               | 98 %   | 96 %   | 26 %               | 30 %   | 24 %   |
-| Long Wheat    | 99 %               | 100 %  | 100 %  | 50 %               | 48 %   | 43 %   |
-| The Shell     | 98 %               | 99 %   | 99 %   | 69 %               | 58 %   | 53 %   |
+| Goat Turn     | 96 %               | 97 %   | 97 %   | 26 %               | 30 %   | 24 %   |
+| Long Wheat    | 99 %               | 100 %  | 99 %   | 50 %               | 48 %   | 43 %   |
+| The Shell     | 98 %               | 99 %   | 100 %  | 69 %               | 58 %   | 53 %   |
 | Two Sisters   | 100 %              | 100 %  | 100 %  | 20 %               | 29 %   | 31 %   |
 | Leap of Faith | 100 %              | 100 %  | 100 %  | 52 %               | 61 %   | 60 %   |
 | Lantern Rain  | 100 %              | 100 %  | 100 %  | 50 %               | 37 %   | 41 %   |
-| The Bowl      | 100 %              | 100 %  | 100 %  | 69 %               | 95 %   | 93 %   |
+| The Bowl      | 100 %              | 99 %   | 99 %   | 69 %               | 95 %   | 93 %   |
 
 It takes two things more from the help than the first car does: the one braked wheel, and less gas while the car points
 at the edge of the road. Without help, Lively in the rain is hard: the clumsy bot, which corrects itself, swings off in
-35 tries of 80.
+35 tries of 80 (ten people, eight tries each).
 
-The coach is as right as before. Of 945 drives that left the road with no help, all 88 that were told the tail came
-round had a tail that did. "The tires had grip left" was wrong for 17 of 97 in the first car, 8 of 66 in Steady and 13
-of 75 in Lively.
+The coach is as right as before. Of 945 drives that left the road with no help (60 people, seeds 500 to 559; a test
+repeats it with 20), all 88 that were told the tail came round had a tail that did. "The tires had grip left" was wrong
+for 17 of 97 in the first car, 8 of 66 in Steady and 13 of 75 in Lively.
 
 ## Not real, and meant to be
 

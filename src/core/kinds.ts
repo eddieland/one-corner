@@ -64,7 +64,8 @@ export const STEADY: Kind = {
     wetSlip: 0.4,
 }
 
-/** The same car with its rear nearer the limit and hardly anything held back: what the thumbs start, they must end. */
+/** The same car with its rear nearer the limit and hardly anything held back: more
+ * gas and more brake than it can take are answered with a slide. */
 export const LIVELY: Kind = {
     ...STEADY,
     id: 'lively',

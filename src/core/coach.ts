@@ -273,7 +273,9 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         const said = sayOff(mine, better, corner)
         return { kind: said.kind, text: said[0], worthS: 0, atM: said[1], swaps: 0 }
     }
-    const plain: Plan = { n: mine.n, pedal: mine.pedal }
+    // A drive with help is asked again with help: the pedal is the one that reached the car, and the tail is held too.
+    const { guardNm } = mine
+    const plain: Plan = { n: mine.n, pedal: mine.pedal, guardNm }
     const a = phasesOf(mine, corner)
     const b = phasesOf(better, corner)
     // Braking ends where the better driver starts to let go; from there to the slowest point is the letting go.
@@ -285,10 +287,13 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
     const slowed = (fromM: number, toM: number): Float32Array => mix(corner, better.speed, mine.speed, fromM, toM)
     const best = better.plan
     const swaps: readonly (readonly [HintKind, Plan])[] = [
-        ['brake', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, 0, turn), speed: held(0, turn) }],
-        ['release', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, turn, middle), speed: held(turn, middle) }],
-        ['gas', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, middle, end) }],
-        ['line', { n: best.n, pedal: mine.pedal }],
+        ['brake', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, 0, turn), speed: held(0, turn), guardNm }],
+        [
+            'release',
+            { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, turn, middle), speed: held(turn, middle), guardNm },
+        ],
+        ['gas', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, middle, end), guardNm }],
+        ['line', { n: best.n, pedal: mine.pedal, guardNm }],
     ]
     // The same question from the other side: what would this habit cost the better driver?
     const habits: readonly (readonly [HintKind, Plan])[] = [
