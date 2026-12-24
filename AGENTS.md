@@ -18,6 +18,7 @@ npm run build && npm run drive  # opens the built page as a phone and drives one
 npm run drive -- --at <address> # the same on a page that is already up, at its real address
 npm run bot                     # a clumsy driver that listens to the coach, try by try
 npm run newcomer                # a late, shaking thumb: the README's tables; add a corner's id for one row
+npm run track                   # the car through a real car's tests: docs/car.md
 npm run solve -- goat           # searches the better driver of one corner again and rewrites src/core/better.json
 ```
 
