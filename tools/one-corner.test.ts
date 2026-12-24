@@ -11,7 +11,7 @@ import { CORNERS } from '../src/core/corners.ts'
 import { Recorder, drivePlan, isOff, steerAlong } from '../src/core/driver.ts'
 import type { Drive } from '../src/core/driver.ts'
 import { Help } from '../src/core/help.ts'
-import { FIRST, KINDS, LIVELY } from '../src/core/kinds.ts'
+import { FIRST, KINDS, LIVELY, STEADY } from '../src/core/kinds.ts'
 import type { Kind } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import { BETTER, betterOf, clumsyDrive, mend } from './bot.ts'
@@ -344,13 +344,26 @@ test('the coach names no time that only holding the speeds of a drive has cost',
     assert.ok(hint.worthS < 0.16, `${hint.kind} ${hint.worthS}`)
 })
 
+test('the coach shows no time that only the speeds of the better driver have won', () => {
+    // Letting go of the brake later was once said to be worth 1.80 s here. What won it was more gas.
+    const corner = layCorner(cornerOf('bowl'), STEADY)
+    const { drive } = newcomers(corner, HELPED, 5)[4] ?? assert.fail('nobody drove')
+    const hint = coachNow(corner, drive, betterOf(corner))
+    assert.equal(hint.kind, 'release')
+    assert.ok(hint.worthS < 0.025, String(hint.worthS))
+})
+
+test('the coach counts a time from the drive itself, not from a slower repeat of it', () => {
+    // The change wins 0.90 s here. Counted from the repeat it was 1.02 s.
+    const corner = layCorner(cornerOf('lantern'), LIVELY)
+    const { drive } = newcomers(corner, AFTER, 4)[3] ?? assert.fail('nobody drove')
+    const { worthS } = coachNow(corner, drive, betterOf(corner))
+    assert.ok(worthS > 0.85 && worthS < 0.95, String(worthS))
+})
+
 test('the coach asks about a helped drive with the hold of the help', () => {
-    const differ = ['elbow', 'goat'].flatMap((id) => {
-        const corner = layCorner(cornerOf(id), LIVELY)
-        return newcomers(corner, HELPED, 8).map(({ drive }) => {
-            const worth = (guardNm: number): number => coachNow(corner, { ...drive, guardNm }, betterOf(corner)).worthS
-            return worth(drive.guardNm) !== worth(0)
-        })
-    })
-    assert.ok(differ.includes(true))
+    const corner = layCorner(cornerOf('shell'), LIVELY)
+    const { drive } = newcomers(corner, HELPED, 8)[7] ?? assert.fail('nobody drove')
+    const says = (guardNm: number): string => coachNow(corner, { ...drive, guardNm }, betterOf(corner)).text
+    assert.notEqual(says(drive.guardNm), says(0))
 })
