@@ -10,17 +10,17 @@ two axles and not four wheels.
 Numbers marked ¹ come from what a web search quoted. **The pages themselves could not be opened from where this was
 written**, so check them before you build on one. What only a maker claims is left out.
 
-| Test                       | This car    | Real ones                                                                                               |
-| -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
-| 0 to 100 km/h              | 3.99 s      | KTM X-Bow 4.7 s ¹ ᵃ, Caterham 620 R 4.5 s ¹ ᵇ, Lotus Exige S V6 4.1 s ¹ ᶜ                               |
-| 100 km/h to 0              | 35.3 m      | X-Bow 34.4 and 37.7 m ¹ ᵃ, Caterham 33.6 and 38.9 m ¹ ᵇ, Porsche 911 GT3 31.0 and 42.4 m ¹ ᵈ            |
-| Steady circle              | 1.22 g      | Lotus Elise of 1998 0.87 g ¹ ᵉ, Mazda MX-5 0.90 g ¹ ᶠ, 911 GT3 Touring 1.10 g ¹ ᵍ, all at about 75 km/h |
-| The same at 180 km/h       | 1.35 g      | No measured curve found. A lap's peak is higher than a circle: X-Bow 1.50 g ¹ ᵃ, GT3 1.65 g ¹ ᵈ         |
-| Best slip angle            | 6.6 degrees | 5.6 to 6.7 by load ¹ ʰ; 8.5 from one road tire's published numbers ⁱ                                    |
-| Grip lost for twice a load | 14 %        | 12 % ¹ ʰ                                                                                                |
-| Understeer                 | 0.3 deg/g   | Sports cars 1 to 2, others 3 to 5 ¹ ʲ                                                                   |
-| Sudden thumb, 90 % of pull | 0.17 s      | 0.26 and 0.31 s in two ordinary cars, from half of the steering ¹ ᵏ                                     |
-| Rain against dry           | 70 %, 46 %  | About 70 % from a rubber model; the best slip is smaller in the wet ¹ ˡ                                 |
+| Test                       | This car    | Real ones                                                                                           |
+| -------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| 0 to 100 km/h              | 4.42 s      | KTM X-Bow 4.7 s ¹ ᵃ, Caterham 620 R 4.5 s ¹ ᵇ, Lotus Exige S V6 4.1 s ¹ ᶜ                           |
+| 100 km/h to 0              | 35.3 m      | X-Bow 34.4 and 37.7 m ¹ ᵃ, Caterham 33.6 and 38.9 m ¹ ᵇ, Porsche 911 GT3 31.0 and 42.4 m ¹ ᵈ        |
+| Circle at 80 km/h          | 1.23 g      | Lotus Elise of 1998 0.87 g ¹ ᵉ, Mazda MX-5 0.90 g ¹ ᶠ, 911 GT3 Touring 1.10 g ¹ ᵍ, at about 75 km/h |
+| The same at 180 km/h       | 1.35 g      | No measured curve found. A lap's peak is higher than a circle: X-Bow 1.50 g ¹ ᵃ, GT3 1.65 g ¹ ᵈ     |
+| Best slip angle            | 6.6 degrees | 5.6 to 6.7 by load ¹ ʰ; 8.5 from one road tire's published numbers ⁱ                                |
+| Grip lost for twice a load | 14 %        | 12 % ¹ ʰ                                                                                            |
+| Understeer                 | 0.3 deg/g   | Sports cars 1 to 2, others 3 to 5 ¹ ʲ                                                               |
+| Sudden thumb, 90 % of pull | 0.17 s      | 0.26 and 0.31 s in two ordinary cars, from half of the steering ¹ ᵏ                                 |
+| Rain against dry           | 70 %, 46 %  | About 70 % from a rubber model; the best slip is smaller in the wet ¹ ˡ                             |
 
 No typical number was found for what lifting off, or braking, does to a car in a bend: the standards (ISO 9816,
 ISO 7975) say how to measure it and not what comes out. There the comparison is with what the forces must do.
@@ -29,35 +29,38 @@ ISO 7975) say how to measure it and not what comes out. There the comparison is 
 
 Most felt first.
 
-1. **It lets go without a word.** The tires are first heard with 97 % of the grip in use. When a thumb goes over in half
-   a second, that leaves a tenth of a second. A tire gives three quarters of its grip at a third of its best slip, so
-   the last third of the slip, where the sound begins, is worth almost nothing. The color of the tires starts just as
-   late. _Felt: yes, as a car that is fine and then off the road._
-2. **The rear does nothing by itself.** In the hardest steady circle the rear tires are at 60 % of their best slip, and
-   the car holds back any turn that is faster than its path (5200 Nm for each rad/s, which no real car has). Lifting off
-   in a bend changes little. Full gas at 60 km/h turns the car 8 degrees at the most; with 240 hp for each ton, a real
-   one comes round. _Felt: yes, as a car that only ever runs wide._
-3. **Wheels have no speed of their own.** A pedal asks for a share of the grip and has it in the same moment. Side grip
-   falls to a quarter once a pedal asks for everything, and comes back just as suddenly. Nothing spins up, nothing locks
-   over time. _Felt: yes, in a bend with the brake on and on the gas on the way out._
-4. **A slide is caught for you, and never snaps back.** The front wheels turn into the slide at once, at any speed. With
-   the thumb held against a slide of 30 degrees the car swings over by 3; a real one that is caught too late or held too
-   long goes round the other way. Part of this is meant, see below. _Felt: yes, slides are without risk._
-5. **The bank does not press.** The Bowl holds the car across but does not push it down: 1.66 g at 100 km/h, where the
-   geometry gives about 2.4 g with this tire. _Felt: only there, as a wall that helps less than it looks._
+1. **It says too late that the grip is running out.** The tires are first heard with 97 % of the grip in use, and take
+   on color just as late. A thumb that goes over in half a second is at the best slip a tenth of a second later. No
+   cliff follows: with the thumb all the way over 97 % of the pull is left. But there is nothing left for a pedal, or
+   for a road that tightens, and that is where the car runs wide or comes round. _Felt: yes, as a car that is fine and
+   then is not._
+2. **Gas does not bring the tail round.** In the hardest steady circle the rear tires are at 60 % of their best slip,
+   and the car holds back any turn that is faster than its path (5200 Nm for each rad/s, which no real car has). Full
+   gas at 60 km/h makes a slide of 8 degrees at the most, with 330 hp for each ton at the rear wheels. The brake does
+   bring it round: a third of it, close to the limit, makes 47 degrees. Lifting off changes little; whether too little
+   is not known. _Felt: yes, on the way out of every slow corner._
+3. **Wheels have no speed of their own.** A pedal is a force, and nothing has to spin up or lock first. Once it asks for
+   more than the grip, side grip drops to a quarter, and it is back as soon as the pedal asks for less. _Felt: yes, in a
+   bend with the brake on, and on the gas on the way out._
+4. **Small slides are caught for you.** The front wheels turn into the slide at once, however fast it comes. A tail that
+   is 30 degrees out swings back over by nothing with the thumb let go, by 3 degrees with half a thumb against it and by
+   29 with a whole one. At 45 degrees it spins, whatever the thumb does. Part of this is meant, see below. _Felt: yes, a
+   slide up to there asks for no skill._
+5. **The bank does not press.** The Bowl holds the car across but does not push it down: 1.66 g at 100 km/h. Worked out
+   by hand with these tires it should be about 2.6 g. _Felt: only there, as a wall that helps less than it looks._
 6. **Rain is a dry road with less of everything.** The thumb lets go at the same place. A wet tire is as stiff as a dry
    one and has less to give, so it should let go sooner. _Felt: a little._
-7. **No engine braking.** Letting go of the gas is only rolling. _Felt: a little, with 2._
+7. **No engine braking.** Letting go of the gas is only rolling. _Felt: a little._
 
 The crest is right: over a crest of 300 m radius at 100 km/h, 22 % of the grip is gone. So are braking, the nose that
-dives, and the weight that arrives late and bounces.
+dives, the weight that arrives late and bounces, and the tail that comes round when the brake is held into the bend.
 
 ## Not real, and meant to be
 
 - **The thumb asks for grip, not for an angle.** Full thumb is a little more slip than the best, at every speed. Driving
-  games that are played with a thumbstick do the same: one [open add-on][agta] aims the stick at the slip where the
-  front tires give 90 to 100 %, and an [article on racing games][approaches] says almost all of them turn the wheels
-  less at speed.
+  games that are played with a thumbstick do something like it: one [open add-on][agta] aims the stick at 90 to 100 % of
+  the front tires' best slip, and an [article on racing games][approaches] says almost all of them turn the wheels less
+  at speed.
 - **The wheels point where the car goes,** so letting go straightens a slide. The same add-on does it and warns that too
   much damping makes a car "feel numb".
 - **Two axles.** Weight that moves from side to side is not there; its effect is in the grip of each axle.
@@ -71,14 +74,14 @@ Read in full, unless marked ¹.
   smoothly up to the limit and wrongly past it. A wheel's speed is fast and stiff, so its step has to be solved for its
   end and not its beginning. The [Fiala tire in Chrono][fiala] shows the brush model: the pull at the steering wheel
   fades before the grip does, which is how a real driver knows. A phone has no such pull; something else has to say it.
-- **Delay.** A tire answers after it has rolled 0.12 to 0.45 m ¹: 10 to 20 ms at 80 km/h. Small beside a thumb.
+- **Delay.** A tire answers after it has rolled 0.12 to 0.45 m ¹: 5 to 20 ms at 80 km/h. Small beside a thumb.
 - **What games do on purpose.** Forza's director speaks of "a buffer between the controller and the physics layer", and
   without such things "even I have trouble playing Forza like this with a thumbstick" ([PC Gamer][forza]).
 - **A warning that grows.** Triggers that shake on the way to the limit let drivers "feel a loss of traction coming
   early and can respond" ([GamesRadar][triggers]). An iPhone does not let a web page shake it, so here it has to be
   sound and picture. No study was found that tests this on a phone.
-- **Thumbs.** A thumb that sees its result only in the car sees it "far too late in the feedback loop", so [the input
-  itself is drawn][marble].
+- **Thumbs.** Someone who tilts a phone and sees what that does only in the game sees it "far too late in the feedback
+  loop", so [the input itself is drawn][marble]. A thumb on glass has the same trouble.
 
 [agta]: https://github.com/adam10603/AC-Advanced-Gamepad-Assist
 [approaches]:

@@ -48,7 +48,7 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   help, which only takes pedal away or brakes, never steers, never gives gas, and can be switched off.
 - **`noindex` stays, and nothing links to the page**, until the owner says otherwise. That includes the README.
 - **This repository is public.** Nothing in it, in its pull requests or in the game about the owner, their devices or
-  their accounts, and no names of other games.
+  their accounts, and no names of other games. Only a page in `docs` may name one, as the source of something read.
 - **The coach says only what is true.** Its hint is found by driving the same try again with one piece changed. A time
   it names is a time that was won there, and where the help worked the pedal, it does not blame the thumb.
 

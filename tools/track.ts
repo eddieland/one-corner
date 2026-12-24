@@ -102,14 +102,20 @@ export class Run {
     }
 }
 
-/** Seconds from a crawl to a speed, flat to the floor or with the best steady pedal. */
+/** The slowest that `stepCar` lets a car go, m/s. */
+const CRAWL_MS = 2.5
+
+/** Seconds from standing to a speed, flat to the floor or with the best steady pedal. */
 export function sprint(corner: Corner, toKmh: number): { flatS: number; bestS: number } {
     const drive = (pedal: number): number => {
-        const run = new Run(corner, 9)
+        // The car cannot go slower than a crawl. What is missing below it takes as long as the same again above it.
+        const run = new Run(corner, CRAWL_MS * KMH)
+        let missingS = 0
         while (run.car.speed < toKmh / KMH && run.timeS < 60) {
             run.step({ steer: 0, pedal })
+            missingS = run.car.speed < 2 * CRAWL_MS ? run.timeS : missingS
         }
-        return run.timeS
+        return run.timeS + missingS
     }
     let bestS = Infinity
     for (let pedal = 0.4; pedal <= 1.001; pedal += 0.02) {
@@ -341,6 +347,7 @@ export function report(): [string, string][] {
     for (const [name, pedal, kmh, part] of [
         ['lift, 80 km/h', 0, 80, 0.95],
         ['brake a third, 100 km/h', -0.33, 100, 0.9],
+        ['the same, closer to the limit', -0.33, 100, 0.95],
         ['half gas, 60 km/h', 0.5, 60, 0.95],
         ['full gas, 60 km/h', 1, 60, 0.95],
     ] as const) {
@@ -348,11 +355,14 @@ export function report(): [string, string][] {
         say(`${name}: turning after 1 s`, percent(now.turnsAfter))
         say('  largest slide in 3 s', `${Math.round(now.mostSlideDeg)} deg`)
     }
-    for (const slide of [15, 30]) {
+    for (const slide of [15, 30, 45]) {
         const gone = catchSlide(flat, 80, slide, 0)
-        const held = catchSlide(flat, 80, slide, -0.5)
+        const [half, whole] = [-0.5, -1].map((thumb) => catchSlide(flat, 80, slide, thumb))
         say(`tail out ${slide} deg, thumb let go`, gone.backS === null ? 'spins' : `back in ${n2(gone.backS)} s`)
-        say('  thumb held against it: swings over by', `${Math.round(held.snapDeg)} deg`)
+        const over = (caught?: Caught): string =>
+            (caught?.backS ?? null) === null ? 'spins' : `${Math.round(caught?.snapDeg ?? 0)} deg`
+        say('  half a thumb held against it: swings over', over(half))
+        say('  a whole one', over(whole))
     }
     // A crest of 300 m radius, a bank of 0.42 as in The Bowl, and the two grips of Lantern Rain.
     for (const [name, spec] of [
