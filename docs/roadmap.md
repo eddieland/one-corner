@@ -1,7 +1,6 @@
 # Roadmap
 
-What comes next, in this order. The feel of the controls comes before everything: what a player says about it goes ahead
-of the list.
+What comes next. Watch is first; what a player says about the feel of the controls can go ahead of it.
 
 ## 1. Watch
 
@@ -10,16 +9,19 @@ A button on each corner that lets you watch a driver. None of it is built yet.
 ### The alien
 
 The first driver to watch has perfect timing. It exists: it is the better driver, whose line and pedal are in
-`src/core/better.json` and which already laps behind the start screen. New is what surrounds it:
+`src/core/better.json`, and it already laps behind the start screen with its two thumbs shown. That stays, and around it
+comes what is new:
 
 - slow motion, pause, and a scrubber to any place on the road
-- its two thumbs, shown as the player's own are
 - marks on the road where it brakes and where it goes on the gas
 - the player's own best try beside it, as the car made of dots
 - taking over at any point: a touch, and the player drives on from there
 
 The core is deterministic, so the scrubber can drive the stored plan again up to any moment, and taking over can start
 from the car exactly as it is there. A try that was taken over in the middle must not count as a time.
+
+The player's best try is only kept until the page is loaded again: the browser stores its time, not the drive. To show
+it beside the alien on another day, the drive has to be stored too.
 
 ### The drifter
 
@@ -28,7 +30,8 @@ with another goal: the largest slide that it can hold smoothly, close to the edg
 camera of its own.
 
 First to find out: whether this car can hold a long slide at all. If it cannot, the drifter waits. The car is not
-changed for it.
+changed for it. The search now knows only a line and a pedal, and the steering that follows the line stays short of a
+slide, so it needs a way to ask for one, and a measure of how far the car slides.
 
 ### Perhaps: a smooth driver
 
