@@ -8,7 +8,7 @@
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
  */
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -30,13 +30,18 @@ const LEFT = { x: 105, y: 540 }
 const LOOK_MS = 50
 /** No corner takes this long, so a drive that does has hung. */
 const LONGEST_S = 30
+/** Frames of the live page to wait for: by the 60th the game itself has noticed a blank picture and said so. */
+const FRAMES = 70
 
 interface Seen {
     mode: string
     timeS: number
     s: number
+    /** What the better driver's thumbs would do here. */
     steer: number
     pedal: number
+    /** How much of the long pedal is filled, in percent: gas above zero, brake below. */
+    filled: number
 }
 
 /** Let the game's clock run on by this much, then look. */
@@ -47,13 +52,24 @@ const run = (page: Page, ms: number): Promise<Seen> =>
             throw new Error('the game is not there')
         }
         await game.advance(forMs)
-        return { mode: game.mode, timeS: game.timeS, s: game.s, ...game.wish() }
+        const fill = Number.parseFloat(document.querySelector<HTMLElement>('.oc-fill')?.style.height ?? '')
+        const filled = document.querySelector('.oc-long.is-brake') === null ? fill : -fill
+        return { mode: game.mode, timeS: game.timeS, s: game.s, ...game.wish(), filled }
     }, ms)
 
-/** Darkest and brightest of what is on the canvas, 0 to 255. Read in the same task as the drawing, or it is empty. */
-const contrast = (page: Page): Promise<number> =>
-    page.evaluate(() => {
-        void globalThis.oneCorner?.advance(16)
+/**
+ * Brightest less darkest of what is on the canvas, 0 to 255. It has to be read in the same frame as the drawing, or it
+ * is empty: right after the game was made to draw, or, on a page that runs by itself, after the game's own frame.
+ */
+const contrast = (page: Page, live = false): Promise<number> =>
+    page.evaluate(async (runsByItself) => {
+        if (runsByItself) {
+            await new Promise((resolve) => {
+                requestAnimationFrame(resolve)
+            })
+        } else {
+            void globalThis.oneCorner?.advance(16)
+        }
         const small = document.createElement('canvas')
         const [wide, tall] = [16, 24]
         const eye = small.getContext('2d')
@@ -64,7 +80,7 @@ const contrast = (page: Page): Promise<number> =>
         eye.drawImage(canvas, 0, 0, wide, tall)
         const reds = eye.getImageData(0, 0, wide, tall).data.filter((_, i) => i % 4 === 0)
         return Math.max(...reds) - Math.min(...reds)
-    })
+    }, live)
 
 /** Where a thumb that landed at LEFT has to go to steer this much: the other way round of `steerCurve`. */
 function thumbForSteer(steer: number): number {
@@ -76,16 +92,16 @@ async function finger(cdp: CDPSession, type: 'touchStart' | 'touchMove', id: num
     await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ id, x, y }] })
 }
 
-const server =
-    options.at === undefined
-        ? await preview({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error' })
-        : null
+const root = fileURLToPath(new URL('..', import.meta.url))
+assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run npm run build')
+const server = options.at === undefined ? await preview({ root, logLevel: 'error' }) : null
 const address = options.at ?? server?.resolvedUrls?.local[0] ?? ''
 const { shots } = options
 if (shots !== undefined) {
     mkdirSync(shots, { recursive: true })
 }
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const wrong: string[] = []
 
 try {
     const context = await browser.newContext({
@@ -96,7 +112,6 @@ try {
         userAgent: IPHONE,
     })
     const page = await context.newPage()
-    const wrong: string[] = []
     page.on('pageerror', (error) => wrong.push(error.message))
     page.on('console', (message) => {
         // The driver's own remarks are about this tool reading the picture back.
@@ -117,14 +132,24 @@ try {
 
     // As a person opens it: the better driver laps by itself, until a touch.
     await page.goto(address)
-    await page.waitForFunction(() => (globalThis.oneCorner?.s ?? 0) > 5, null, { timeout: 60_000 })
+    await page.waitForFunction(() => (globalThis.oneCorner?.s ?? 0) > 5, null, { timeout: 30_000 })
     assert.equal(await page.evaluate(() => globalThis.oneCorner?.mode), 'show')
     assert.equal(await page.evaluate(() => globalThis.oneCorner?.backend), 'webgl2', 'an iPhone gets WebGL 2')
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex')
+    await page.evaluate(async (frames) => {
+        for (let i = 0; i < frames; i++) {
+            // oxlint-disable-next-line no-await-in-loop -- frames come one after the other
+            await new Promise((resolve) => {
+                requestAnimationFrame(resolve)
+            })
+        }
+    }, FRAMES)
+    assert.equal(await page.locator('.no-picture').count(), 0, 'the page says that it cannot draw')
+    assert.ok((await contrast(page, true)) > 30, 'the page that runs by itself is blank')
 
     // The same page with its clock in our hands.
     await page.goto(new URL('?step=1', address).href)
-    await page.waitForFunction(() => globalThis.oneCorner !== undefined, null, { timeout: 60_000 })
+    await page.waitForFunction(() => globalThis.oneCorner !== undefined, null, { timeout: 30_000 })
     let seen = await run(page, 1500)
     assert.equal(seen.mode, 'show')
     assert.ok((await contrast(page)) > 30, 'the start screen is blank')
@@ -146,10 +171,13 @@ try {
         await finger(cdp, 'touchMove', 2, pedalX, pedalY(pedal))
         return run(page, LOOK_MS)
     }
+    let [mostGas, mostBrake] = [0, 0]
     const driveUntil = async (timeS: number): Promise<void> => {
         while (seen.mode === 'drive' && seen.timeS < timeS) {
             // oxlint-disable-next-line no-await-in-loop -- one look after the other is what driving is
             seen = await follow(seen)
+            mostGas = Math.max(mostGas, seen.filled)
+            mostBrake = Math.max(mostBrake, -seen.filled)
         }
     }
     await driveUntil(4)
@@ -161,6 +189,10 @@ try {
     await run(page, 3500)
     const time = (await page.locator('.oc-result b').textContent()) ?? ''
     assert.match(time, /^\d+\.\d\d$/u, `the car left the road: ${time}`)
+    // The pedal was the thumb's: the game counts no time for which it worked the pedal itself.
+    assert.ok(mostGas > 40 && mostBrake > 10, `the pedal does not follow: gas ${mostGas} %, brake ${mostBrake} %`)
+    const kept = await page.evaluate(() => localStorage.getItem('one-corner-1') ?? '')
+    assert.match(kept, /"elbow\+":\d/u, 'the time does not count: did the pedal ever feel the thumb?')
     const said = (await page.locator('.oc-say.is-in p').textContent()) ?? ''
     assert.ok(said.length > 10, 'the coach says nothing')
     assert.ok((await contrast(page)) > 30, 'the review is blank')
@@ -173,6 +205,9 @@ try {
 
     assert.deepEqual(wrong, [])
     console.log(`Drove the corner at ${address} in ${time} s. The coach: ${said}`)
+} catch (error) {
+    console.error(['What the page said before it failed:', ...wrong].join('\n  '))
+    throw error
 } finally {
     await browser.close()
     await server?.close()

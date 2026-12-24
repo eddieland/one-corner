@@ -1,5 +1,5 @@
 /**
- * ONE CORNER, a prototype: drive a single corner until it is perfect.
+ * ONE CORNER: drive a single corner until it is perfect.
  *
  *   show    the better driver laps the corner and the two rings move as its thumbs do; the first touch takes over
  *   drive   about ten seconds, with the best drive so far beside you as a car made of dots

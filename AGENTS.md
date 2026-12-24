@@ -56,7 +56,9 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   pedal driven again, so a change to the car, the road or a corner breaks its times. Then run `npm run solve` for the
   corners it touches, run `npm run bot` and `npm run newcomer` before and after, and update the README's tables.
 - `src/core/better.json` is the goal of every corner. A search with other settings is another driver: do not replace it
-  in passing.
+  in passing. `npm run solve` overwrites the stored driver of a corner even with a slower one, takes about a minute a
+  corner, and does not land on the stored time to the last thousandth even when nothing changed (The Elbow: 8.861 s
+  found, 8.864 s stored). Compare first, then run `npm run fmt`: it writes the file on one line.
 - The bots correct themselves, so they hide flaws in what the game tells a player.
 - A best time is kept by corner, with a `+` for help (`src/app/main.ts`). A change that makes a corner faster or slower
   makes the kept times wrong: give the store a new name.
