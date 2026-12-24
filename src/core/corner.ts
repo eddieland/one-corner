@@ -4,6 +4,9 @@
  * tools/one-corner drives exactly the road the player does.
  */
 
+import { FIRST } from './kinds.ts'
+import type { Kind } from './kinds.ts'
+
 /** Half the road, white line to white line. A car whose middle is past this is off. */
 export const HALF_ROAD_M = 5.5
 const GRAVITY = 9.81
@@ -30,6 +33,8 @@ export interface CornerSpec {
 
 export interface Corner {
     readonly spec: CornerSpec
+    /** The car that is driven here. Whoever steps, helps, follows or judges a car is handed its corner. */
+    readonly kind: Kind
     readonly lengthM: number
     readonly x: Float32Array
     readonly y: Float32Array
@@ -47,13 +52,14 @@ export function smooth(from: number, to: number, value: number): number {
     return t * t * (3 - 2 * t)
 }
 
-export function layCorner(spec: CornerSpec): Corner {
+export function layCorner(spec: CornerSpec, kind: Kind = FIRST): Corner {
     // A little road past the finish, so that nothing ends in view.
     const lengthM = spec.pieces.reduce((sum, piece) => sum + piece[0], 0)
     const count = lengthM + 260
     const make = (): Float32Array => new Float32Array(count)
     const corner: Corner = {
         spec,
+        kind,
         lengthM,
         x: make(),
         y: make(),

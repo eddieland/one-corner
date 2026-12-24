@@ -3,11 +3,12 @@
  * the middle of the road, gets on the gas too soon, and its thumbs shake. It reads the coach's sentence, mends that one
  * fault by a part, and drives again: if hints are true, its times fall.
  *
- *   node tools/bot.ts        a table of tries against the better driver, corner by corner
+ *   node tools/bot.ts [car]        a table of tries against the better driver, corner by corner
  */
 import { readFileSync } from 'node:fs'
 
 import { asBetterFile, betterDrive } from '../src/core/better.ts'
+import type { Better } from '../src/core/better.ts'
 import { createCar, placeCar, stepCar } from '../src/core/car.ts'
 import { coachNow } from '../src/core/coach.ts'
 import type { Hint } from '../src/core/coach.ts'
@@ -16,12 +17,27 @@ import type { Corner } from '../src/core/corner.ts'
 import { CORNERS } from '../src/core/corners.ts'
 import { Recorder, isOff, steerAlong } from '../src/core/driver.ts'
 import type { Drive } from '../src/core/driver.ts'
+import { FIRST, KINDS, kindOf } from '../src/core/kinds.ts'
+import type { Kind } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import type { Rng } from '../src/core/rng.ts'
 
-export const BETTER = asBetterFile(
-    JSON.parse(readFileSync(new URL('../src/core/better.json', import.meta.url), 'utf8')),
+/** Where the better drivers of a car are kept. */
+export function betterName(kind: Kind): string {
+    return kind === FIRST ? 'better.json' : `better-${kind.id}.json`
+}
+
+/** The better drivers of every car, by its id. */
+export const BETTER = Object.fromEntries(
+    KINDS.map((kind) => [
+        kind.id,
+        asBetterFile(JSON.parse(readFileSync(new URL(`../src/core/${betterName(kind)}`, import.meta.url), 'utf8'))),
+    ]),
 )
+
+export function betterOf(corner: Corner): Better {
+    return betterDrive(BETTER[corner.kind.id] ?? {}, corner)
+}
 
 export interface Faults {
     /** Meters the braking starts before the better driver's (negative is late). */
@@ -48,7 +64,8 @@ function believed(corner: Corner, line: Float32Array, caution: number): Float32A
         speed[s] = Math.sqrt((Math.max(3, grip * weight) * (1 - caution)) / Math.max(1e-4, Math.abs(bend)))
     }
     for (let s = line.length - 2; s >= 0; s--) {
-        const stop = 10.5 * gripAt(corner, s, 0) * (1 - caution)
+        // It knows how well its car stops: 100 km/h to 0 takes the others a tenth longer (tools/track.ts).
+        const stop = (corner.kind.wheels ? 9.5 : 10.5) * gripAt(corner, s, 0) * (1 - caution)
         speed[s] = Math.min(speed[s] ?? 0, Math.sqrt((speed[s + 1] ?? 0) ** 2 + 2 * stop))
     }
     return speed
@@ -101,13 +118,15 @@ export function clumsyDrive(corner: Corner, better: Drive, faults: Faults, rng: 
 }
 
 export function mend(faults: Faults, hint: Hint): Faults {
-    const next = { ...faults, caution: faults.caution * 0.8, shake: faults.shake * 0.93 }
+    // Whoever left the road comes back more careful, not faster.
+    const off = hint.worthS === 0
+    const next = { ...faults, caution: off ? faults.caution + 0.06 : faults.caution * 0.8, shake: faults.shake * 0.93 }
     const keep = 0.35
     if (hint.kind === 'brake') {
         next.earlyM *= keep
     } else if (hint.kind === 'release') {
         next.drop *= keep
-        next.earlyM *= 0.7
+        next.earlyM *= off ? 1 : 0.7
     } else if (hint.kind === 'gas') {
         next.gasM *= keep
         next.drop *= 0.7
@@ -119,8 +138,8 @@ export function mend(faults: Faults, hint: Hint): Faults {
 
 if (process.argv[1]?.endsWith('bot.ts') === true) {
     for (const spec of CORNERS) {
-        const corner = layCorner(spec)
-        const better = betterDrive(BETTER, corner)
+        const corner = layCorner(spec, kindOf(process.argv[2]))
+        const better = betterOf(corner)
         let faults: Faults = { earlyM: 16, drop: 1, gasM: 9, middle: 0.8, shake: 0.35, caution: 0.22 }
         const rng = createRng(3).fork(spec.id)
         console.log(`\n${spec.name}: the better driver ${better.timeS.toFixed(2)} s`)

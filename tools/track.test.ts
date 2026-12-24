@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { FIRST } from '../src/core/kinds.ts'
 import { Run, changePedal, circle, pad, report, stopping } from './track.ts'
 
 test('the pad has no end: a car that circles for a minute is still on it, at the same speed and pull', () => {
@@ -40,5 +41,5 @@ test('a pedal that stays where it was changes nothing', () => {
 })
 
 test('the track gives the same numbers twice', () => {
-    assert.deepEqual(report(), report())
+    assert.deepEqual(report(FIRST), report(FIRST))
 })

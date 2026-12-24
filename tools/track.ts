@@ -2,12 +2,14 @@
  * The test track: the tests a real car goes through, on a pad with no edges, so that its numbers can stand beside
  * published ones. Nothing here is a driver: a thumb is held, moved or let go, and the car is read.
  *
- *   npm run track        every test, one line each
+ *   npm run track        every test, one line each and one column for each car
  */
 import { createCar, placeCar, stepCar, STEP_S } from '../src/core/car.ts'
 import type { Car } from '../src/core/car.ts'
 import { layCorner } from '../src/core/corner.ts'
 import type { Corner, CornerSpec } from '../src/core/corner.ts'
+import { FIRST, KINDS } from '../src/core/kinds.ts'
+import type { Kind } from '../src/core/kinds.ts'
 
 const G = 9.81
 const DEG = 180 / Math.PI
@@ -15,7 +17,7 @@ const KMH = 3.6
 /** The car is put back to this meter after every step, so that the pad never ends. */
 const HERE_M = 100
 
-export function pad(more: Partial<CornerSpec> = {}): Corner {
+export function pad(kind: Kind = FIRST, more: Partial<CornerSpec> = {}): Corner {
     const spec: CornerSpec = {
         id: 'pad',
         name: 'Pad',
@@ -26,7 +28,7 @@ export function pad(more: Partial<CornerSpec> = {}): Corner {
         turnOutM: 200,
         ...more,
     }
-    return layCorner(spec)
+    return layCorner(spec, kind)
 }
 
 export interface Hands {
@@ -49,6 +51,8 @@ export class Run {
         this.pad = corner
         placeCar(this.car, corner)
         this.car.speed = kmh / KMH
+        this.car.rimFront = this.car.speed
+        this.car.rimRear = this.car.speed
         this.car.pedal = 0
         this.stay()
     }
@@ -321,9 +325,9 @@ const percent = (value: number): string => `${Math.round(value * 100)} %`
 /** How hard a tire is pushed when it is first heard (`near` in src/app/sound.ts). */
 const HEARD_AT = 0.66
 
-/** Every test, as a name and a number. */
-export function report(): [string, string][] {
-    const flat = pad()
+/** Every test on one car, as a name and a number. */
+export function report(kind: Kind): [string, string][] {
+    const flat = pad(kind)
     const rows: [string, string][] = []
     const say = (name: string, text: string): void => {
         rows.push([name, text])
@@ -375,18 +379,20 @@ export function report(): [string, string][] {
         ['rain, 100 km/h', { grip: () => 0.7 }],
         ['rain, polished line, 100 km/h', { grip: () => 0.46 }],
     ] as const) {
-        const there = circle(pad(spec), 100)
+        const there = circle(pad(kind, spec), 100)
         say(name, `${n2(there.mostG)} g`)
         if (name.startsWith('rain,')) {
             say('  thumb at which it lets go', n2(there.thumb))
         }
     }
-    say('rain, 100 km/h to 0', `${n1(stopping(pad({ grip: () => 0.7 }), 100).bestM)} m`)
+    say('rain, 100 km/h to 0', `${n1(stopping(pad(kind, { grip: () => 0.7 }), 100).bestM)} m`)
     return rows
 }
 
 if (process.argv[1]?.endsWith('track.ts') === true) {
-    for (const [name, number] of report()) {
-        console.log(name.padEnd(44) + number.padStart(16))
+    const reports = KINDS.map((kind) => report(kind))
+    console.log(`${''.padEnd(44)}${KINDS.map((kind) => kind.name.padStart(16)).join('')}`)
+    for (const [i, [name]] of (reports[0] ?? []).entries()) {
+        console.log(name.padEnd(44) + reports.map((rows) => (rows[i]?.[1] ?? '').padStart(16)).join(''))
     }
 }

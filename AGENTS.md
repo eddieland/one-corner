@@ -66,6 +66,12 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   in passing. `npm run solve` overwrites the stored driver of a corner even with a slower one, takes about a minute a
   corner, and does not land on the stored time to the last thousandth even when nothing changed (The Elbow: 8.861 s
   found, 8.864 s stored). Compare first, then run `npm run fmt`: it writes the file on one line.
+- There are three cars (`src/core/kinds.ts`, `docs/car.md`). A corner is laid for one of them, and whoever steps, helps,
+  follows or judges a car is handed that corner. The first car is the default, and its numbers must not move by a bit.
+  The others keep their better drivers in `src/core/better-<car>.json`; `npm run bot -- lively`,
+  `npm run newcomer -- all lively` and `npm run solve -- goat 300 lively` take the car last.
+- In the cars with wheels of their own, a wheel that has locked stays locked until the pedal comes well back. A search
+  that starts on too much brake never finds its way out: `solve` starts gently, and from the first car's drive too.
 - The bots correct themselves, so they hide flaws in what the game tells a player.
 - A best time is kept by corner, with a `+` for help (`src/app/main.ts`). A change that makes a corner faster or slower
   makes the kept times wrong: give the store a new name.
