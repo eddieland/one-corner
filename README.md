@@ -37,7 +37,8 @@ pad is one tap away on the start screen. On a computer: the arrow keys or W A S 
 - **The coach asks the physics.** After a finished drive it drives your try again with one piece changed, and names the
   change worth most. If the car left the road, it says what the thumbs did in the seconds before.
 - **Three cars,** to choose on the start screen until a player has said which one stays: the one from before, and two
-  whose wheels lock and spin, and whose tires are heard and seen before they let go. Best times are kept for each.
+  whose wheels lock and spin, and whose tires are heard and seen before they let go. The page remembers the one tapped
+  last, and best times are kept for each.
 - **Help, on at first:** the car eases off when it is too fast for the road, and does not let the thumb spin or lock the
   wheels. It never steers and never gives gas. Times driven with it say so, are kept apart and earn hollow stars.
 - **All of it is made in code**, picture and sound: there are no model, texture or audio files. Best times stay in the

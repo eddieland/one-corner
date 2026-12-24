@@ -198,6 +198,7 @@ try {
     }
     await driveUntil(4)
     assert.ok((await contrast(page)) > 30, 'the drive is blank')
+    assert.equal(await page.locator('.oc-driven').textContent(), kind.name, 'the drive does not say which car it is')
     await shot('drive')
     await driveUntil(LONGEST_S)
     assert.equal(seen.mode, 'review', `still driving after ${seen.timeS} s`)
@@ -219,6 +220,11 @@ try {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await finger(cdp, 'touchStart', 3, LEFT.x, LEFT.y)
     assert.equal((await run(page, 16)).mode, 'drive', 'a touch after the review starts again')
+
+    // Whoever comes back gets the car they took.
+    await page.reload()
+    await page.waitForFunction(() => globalThis.oneCorner !== undefined, null, { timeout: 30_000 })
+    assert.equal(await picked.textContent(), kind.name, 'the page forgot the car')
 
     assert.deepEqual(wrong, [])
     console.log(`Drove ${kind.name} round the corner at ${address} in ${time} s. The coach: ${said}`)
