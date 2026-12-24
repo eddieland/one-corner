@@ -105,6 +105,9 @@ export function createFront(
     const clockText = el('div', '', '0.00')
     const delta = el('div', 'oc-delta')
     const pace = el('div', 'oc-pace')
+    const carName = el('span', 'oc-driven')
+    const speedText = el('span')
+    pace.append(carName, ' · ', speedText)
     clock.append(clockText, pace, delta)
 
     const review = el('div', 'oc-review')
@@ -187,7 +190,7 @@ export function createFront(
             }
         },
         setClock(timeS, speed, deltaS) {
-            setText(pace, `${Math.round(speed * 3.6)} km/h`)
+            setText(speedText, `${Math.round(speed * 3.6)} km/h`)
             setText(clockText, timeS.toFixed(2))
             setText(delta, deltaS === null ? '' : formatGap(deltaS))
             delta.className = `oc-delta ${deltaS === null ? '' : deltaS <= 0 ? 'is-good' : 'is-bad'}`
@@ -247,6 +250,7 @@ export function createFront(
                 button.classList.toggle('is-here', id === car)
                 button.setAttribute('aria-pressed', String(id === car))
             }
+            setText(carName, KINDS.find(({ id }) => id === car)?.name ?? '')
             setText(pedalSwitch, long ? 'long pedal' : 'short pedal')
             setText(helpSwitch, help ? 'help is on' : 'help is off')
             helpSwitch.classList.toggle('is-off', !help)

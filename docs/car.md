@@ -59,7 +59,8 @@ dives, the weight that arrives late and bounces, and the tail that comes round w
 
 `src/core/kinds.ts` holds them, every change as an entry of its own. **As before** is the car above, to the last bit.
 The other two have the same weight, power, size and tire curve, and differ in what happens near the limit. Which one
-stays is for a player to say, and until then the first one is what everybody drives.
+stays is open ([roadmap](roadmap.md#which-car-stays)), and the first one is what everybody drives until they tap
+another.
 
 One change after the other, each on top of the ones before it:
 
