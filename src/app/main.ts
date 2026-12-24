@@ -6,6 +6,8 @@
  *   review  the camera rises, both lines are drawn, the tenths fall, and the coach says the one thing that costs most
  *
  *   ?corner=goat   open on another corner
+ *   ?car=lively     another car: the ids are in src/core/kinds.ts
+ *   ?tell=0        the tires tell as late as they did at first, whatever the car; ?tell=1 as early as they can
  *   ?step=1        time stands still until `oneCorner.advance(ms)` is called: for a player that sees only screenshots
  *   ?gl=1          the WebGL 2 backend, which iPhones get anyway
  *   ?webgpu=1      WebGPU on an iPhone too
@@ -13,23 +15,28 @@
  */
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 
+import betterLively from '../core/better-lively.json'
+import betterSteady from '../core/better-steady.json'
 import betterFile from '../core/better.json'
 import { asBetterFile, betterDrive } from '../core/better.ts'
-import type { Better } from '../core/better.ts'
-import { STEP_S, createCar, pedalLimits, placeCar, stepCar } from '../core/car.ts'
+import type { Better, BetterFile } from '../core/better.ts'
+import { STEP_S, createCar, pedalLimits, placeCar, stepCar, thumbLimit } from '../core/car.ts'
 import type { Car } from '../core/car.ts'
 import { coach } from '../core/coach.ts'
 import type { Hint } from '../core/coach.ts'
 import { HALF_ROAD_M, layCorner, placeOnRoad, readAt } from '../core/corner.ts'
-import type { Corner } from '../core/corner.ts'
+import type { Corner, CornerSpec } from '../core/corner.ts'
 import { CORNERS } from '../core/corners.ts'
 import { Recorder, isOff, steerAlong } from '../core/driver.ts'
 import type { Drive } from '../core/driver.ts'
 import { ResolutionGovernor } from '../core/governor.ts'
 import { Help } from '../core/help.ts'
+import { FIRST, kindOf } from '../core/kinds.ts'
+import type { Kind } from '../core/kinds.ts'
 import { createRng } from '../core/rng.ts'
 import { Watch, openGfx, sayItFailed } from './begin.ts'
 import { slideOf } from './car-model.ts'
+import { tell } from './feel.ts'
 import { LADDER_S, createFront, starsFor } from './front.ts'
 import type { Front } from './front.ts'
 import type { Gfx } from './gfx.ts'
@@ -40,7 +47,11 @@ import { createThumbs } from './thumbs.ts'
 
 import './style.css'
 
-const BETTER = asBetterFile(betterFile)
+const BETTER: Readonly<Record<string, BetterFile>> = {
+    first: asBetterFile(betterFile),
+    steady: asBetterFile(betterSteady),
+    lively: asBetterFile(betterLively),
+}
 const GIVE_UP_M = 13
 const KEEP = 'one-corner-1'
 const KEEP_SWITCHES = 'one-corner-switches'
@@ -88,15 +99,22 @@ function readBests(): Record<string, number> {
     }
 }
 
+interface Switches {
+    long: boolean
+    help: boolean
+    car: string
+}
+
 /** The long pedal is for thumbs: on a computer the short pad only mirrors the keys. */
-function readSwitches(): { long: boolean; help: boolean } {
-    const first = { long: matchMedia('(pointer: coarse)').matches, help: true }
+function readSwitches(): Switches {
+    const first = { long: matchMedia('(pointer: coarse)').matches, help: true, car: FIRST.id }
     try {
         const kept: unknown = JSON.parse(localStorage.getItem(KEEP_SWITCHES) ?? '{}')
         if (typeof kept === 'object' && kept !== null) {
             return {
                 long: 'long' in kept ? kept.long === true : first.long,
                 help: 'help' in kept ? kept.help === true : first.help,
+                car: 'car' in kept && typeof kept.car === 'string' ? kept.car : first.car,
             }
         }
     } catch {
@@ -139,6 +157,7 @@ class Game {
     corner: Corner
     view: CornerScene
     readonly car: Car = createCar()
+    private kind: Kind
     private better: Better
     private help: Help
     private readonly switches = readSwitches()
@@ -178,10 +197,12 @@ class Game {
     private newBest = false
     private changing = false
     private shake = 0
+    private readonly telling: string | null
+    private readonly told = { front: 0, rear: 0, frontGone: 0, rearGone: 0 }
     /** Seconds in the grass or standing still. */
     private lostS = 0
 
-    constructor(gfx: Gfx, surface: HTMLElement, first: string) {
+    constructor(gfx: Gfx, surface: HTMLElement, query: URLSearchParams) {
         this.gfx = gfx
         this.camera.name = 'chase-camera'
         this.thumbs = createThumbs(surface, () => this.touched())
@@ -189,16 +210,20 @@ class Game {
             surface,
             (id) => this.pick(id),
             (which) => this.flip(which),
+            (id) => this.take(id),
         )
-        const spec = CORNERS.find((one) => one.id === first) ?? CORNERS[0]
+        const spec = CORNERS.find((one) => one.id === (query.get('corner') ?? 'elbow')) ?? CORNERS[0]
         if (spec === undefined) {
             throw new Error('no corners')
         }
-        this.corner = layCorner(spec)
-        this.better = betterDrive(BETTER, this.corner)
+        this.kind = kindOf(query.get('car') ?? this.switches.car)
+        this.telling = query.get('tell')
+        this.corner = layCorner(spec, this.kind)
+        this.better = betterDrive(this.betters, this.corner)
         this.help = new Help(this.corner)
         this.showSwitches()
         this.view = buildScene(this.corner)
+        this.view.car.tells = this.tells
         this.recorder = new Recorder(this.corner)
         this.front.ink(spec.id)
         this.begin('show')
@@ -211,14 +236,23 @@ class Game {
         return known
     }
 
-    /** Times driven with help are kept apart from times driven alone. */
-    private keepAs(id: string): string {
-        return this.switches.help ? `${id}+` : id
+    private get betters(): BetterFile {
+        return BETTER[this.kind.id] ?? {}
+    }
+
+    /** Whether the tires are heard and seen to work before they let go. The first car stays as it was. */
+    private get tells(): boolean {
+        return this.telling === null ? this.kind !== FIRST : this.telling === '1'
+    }
+
+    /** Times are kept by car, and those driven with help apart from those driven alone. */
+    private keepAs(id: string, help = this.switches.help): string {
+        return `${this.kind === FIRST ? '' : `${this.kind.id}/`}${id}${help ? '+' : ''}`
     }
 
     private showSwitches(): void {
         this.thumbs.setLong(this.switches.long)
-        this.front.switches(this.switches.long, this.switches.help)
+        this.front.switches(this.switches.long, this.switches.help, this.kind.id)
     }
 
     private flip(which: 'pedal' | 'help'): void {
@@ -227,12 +261,25 @@ class Game {
         } else {
             this.switches.help = !this.switches.help
         }
+        this.keepSwitches()
+    }
+
+    private keepSwitches(): void {
         try {
             localStorage.setItem(KEEP_SWITCHES, JSON.stringify(this.switches))
         } catch {
             // A private window keeps nothing.
         }
         this.showSwitches()
+    }
+
+    /** Another car, on the same corner. */
+    private take(id: string): void {
+        if (this.changing || id === this.kind.id) {
+            return
+        }
+        this.sound.wake()
+        this.enter(this.corner.spec, kindOf(id))
     }
 
     pick(id: string): void {
@@ -245,14 +292,22 @@ class Game {
             this.begin('drive')
             return
         }
+        this.enter(spec, this.kind)
+    }
+
+    private enter(spec: CornerSpec, kind: Kind): void {
         this.changing = true
         void this.front.wipe(() => {
             this.view.dispose()
-            this.corner = layCorner(spec)
-            this.better = betterDrive(BETTER, this.corner)
+            this.kind = kind
+            this.switches.car = kind.id
+            this.keepSwitches()
+            this.corner = layCorner(spec, kind)
+            this.better = betterDrive(this.betters, this.corner)
             this.help = new Help(this.corner)
             this.view = buildScene(this.corner)
-            this.front.ink(id)
+            this.view.car.tells = this.tells
+            this.front.ink(spec.id)
             this.changing = false
             this.begin('show')
         })
@@ -316,9 +371,10 @@ class Game {
         if (this.mode === 'drive') {
             pedalLimits(car, corner, this.limits)
             this.thumbs.markLimits(this.limits.gas, this.limits.brake)
+            this.thumbs.markSteer(this.tells ? thumbLimit(car, corner) : null)
         }
         const off = MathUtils.clamp((Math.abs(car.n) - HALF_ROAD_M - 0.3) / 1.2, 0, 1)
-        this.sound.drive(car, off, this.mode === 'drive')
+        this.sound.drive(car, off, this.mode === 'drive', this.tells, view.poster.wet === true)
         if (this.mode !== 'review') {
             this.dress(off, dtS)
             this.moveGhost()
@@ -420,14 +476,15 @@ class Game {
         this.front.setMode('review')
         const count = (id: string, kept: string): number => {
             const best = this.bests[kept]
-            const spec = BETTER[id]
+            const spec = this.betters[id]
             return best === undefined || spec === undefined ? 0 : starsFor(best - spec.timeS)
         }
         const stars = (id: string): { full: number; hollow: number } => ({
-            full: count(id, id),
-            hollow: count(id, `${id}+`),
+            full: count(id, this.keepAs(id, false)),
+            hollow: count(id, this.keepAs(id, true)),
         })
-        const done = (id: string): boolean => this.bests[id] !== undefined || this.bests[`${id}+`] !== undefined
+        const done = (id: string): boolean =>
+            [false, true].some((help) => this.bests[this.keepAs(id, help)] !== undefined)
         const here = CORNERS.findIndex((spec) => spec.id === this.corner.spec.id)
         // Round it once, and the next one beckons.
         const next = done(this.corner.spec.id) ? (CORNERS[here + 1]?.id ?? null) : null
@@ -590,7 +647,10 @@ class Game {
                 wet && off < 0.2 ? 1.6 : 0.8,
             )
         }
-        this.shake = Math.max(off * 0.09, Math.min(0.05, slide * 0.05)) * Math.min(1, car.speed / 20)
+        // For a car that tells, the picture trembles a little before the tires let go, and more after it.
+        const { front, rear } = tell(car, this.told)
+        const soon = this.tells ? Math.max(0, Math.max(front, rear) - 0.7) * 0.06 : 0
+        this.shake = Math.max(off * 0.09, soon, Math.min(0.05, slide * 0.05)) * Math.min(1, car.speed / 20)
     }
 
     private moveGhost(): void {
@@ -642,7 +702,9 @@ class Game {
         // Look where the road goes, and a little where the car goes.
         // The camera comes round after the car does, so that the nose is seen to point into the bend.
         const roadYaw = readAt(corner.heading, car.s + 10 + car.speed * 0.42)
-        const wanted = car.heading + MathUtils.clamp(roadYaw - car.heading, -1.1, 1.1) * 0.2
+        // For a car that tells, it follows where the car goes and not where it points: so a slide is seen as an angle.
+        const from = car.heading + (this.tells ? Math.atan2(car.side, Math.max(4, car.speed)) : 0)
+        const wanted = from + MathUtils.clamp(roadYaw - from, -1.1, 1.1) * 0.2
         this.cameraYaw += (wanted - this.cameraYaw) * (1 - Math.exp(-dtS * 4.6))
         const [c, d] = [Math.cos(this.cameraYaw), Math.sin(this.cameraYaw)]
         const height = this.heightUnder(car)
@@ -655,6 +717,11 @@ class Game {
             height + above + car.dive * 0.012 + this.rng.range(-rough, rough),
             position.z + d * back,
         )
+        if (this.tells) {
+            // The horizon tips with the pull, a degree and a half for each g: it stops tipping when the grip is used up.
+            const tip = -(car.lean / 9.81) * 0.026
+            camera.up.set(d * tip, 1, c * tip)
+        }
         const ahead = readAt(corner.height, car.s + 16)
         this.look.set(position.x + c * 9, (height + ahead) / 2 + (tall ? 0.2 : 0.9), position.z - d * 9)
         camera.position.copy(this.at)
@@ -715,7 +782,7 @@ async function main(): Promise<void> {
     surface.append(canvas)
     const gfx = await openGfx(canvas, query)
     const watch = new Watch(gfx, surface)
-    const game = new Game(gfx, surface, query.get('corner') ?? 'elbow')
+    const game = new Game(gfx, surface, query)
     const governor = new ResolutionGovernor(Math.min(2, devicePixelRatio))
     const fit = (): void => {
         gfx.resize(surface.clientWidth, surface.clientHeight, governor.ratio)

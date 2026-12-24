@@ -3,6 +3,7 @@
  *
  *   npm run build && npm run drive                      the page in dist/
  *   npm run drive -- --at https://example.com/          a page somewhere else, at its real address
+ *   npm run drive -- --car lively                       another car, taken with a tap as a person does
  *   npm run drive -- --shots <folder>                   keeps a picture of the start, the drive and the review
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
@@ -16,9 +17,14 @@ import { chromium } from 'playwright'
 import type { CDPSession, Page } from 'playwright'
 import { preview } from 'vite'
 
-import { longPedalHeight, steerWay } from '../src/core/controls.ts'
+import { longPedalHeight, steerPart, steerWay } from '../src/core/controls.ts'
+import { FIRST, KINDS } from '../src/core/kinds.ts'
 
-const { values: options } = parseArgs({ options: { at: { type: 'string' }, shots: { type: 'string' } } })
+const { values: options } = parseArgs({
+    options: { at: { type: 'string' }, car: { type: 'string', default: 'first' }, shots: { type: 'string' } },
+})
+const kind = KINDS.find((one) => one.id === options.car)
+assert.ok(kind !== undefined, `there is no car called ${options.car}`)
 
 /** An iPhone held upright, under the browser's own bars. */
 const PHONE = { width: 390, height: 664 }
@@ -84,8 +90,7 @@ const contrast = (page: Page, live = false): Promise<number> =>
 
 /** Where a thumb that landed at LEFT has to go to steer this much: the other way round of `steerCurve`. */
 function thumbForSteer(steer: number): number {
-    const part = (Math.sqrt(0.35 ** 2 + 4 * 0.65 * Math.min(1, Math.abs(steer))) - 0.35) / (2 * 0.65)
-    return LEFT.x - Math.sign(steer) * part * steerWay(LEFT.x)
+    return LEFT.x - Math.sign(steer) * steerPart(steer) * steerWay(LEFT.x)
 }
 
 async function finger(cdp: CDPSession, type: 'touchStart' | 'touchMove', id: number, x: number, y: number) {
@@ -152,6 +157,17 @@ try {
     await page.waitForFunction(() => globalThis.oneCorner !== undefined, null, { timeout: 30_000 })
     let seen = await run(page, 1500)
     assert.equal(seen.mode, 'show')
+    const picked = page.locator('.oc-cars .is-here')
+    assert.equal(await picked.textContent(), FIRST.name, 'without a choice it is the first car')
+    if (kind !== FIRST) {
+        await page.locator('.oc-cars').getByRole('button', { name: kind.name }).tap()
+        await page.waitForFunction(
+            (name) => document.querySelector('.oc-cars .is-here')?.textContent === name,
+            kind.name,
+        )
+        seen = await run(page, 1500)
+        assert.equal(seen.mode, 'show', 'taking a car is not yet driving it')
+    }
     assert.ok((await contrast(page)) > 30, 'the start screen is blank')
     await shot('start')
 
@@ -192,7 +208,8 @@ try {
     // The pedal was the thumb's: the game counts no time for which it worked the pedal itself.
     assert.ok(mostGas > 40 && mostBrake > 10, `the pedal does not follow: gas ${mostGas} %, brake ${mostBrake} %`)
     const kept = await page.evaluate(() => localStorage.getItem('one-corner-1') ?? '')
-    assert.match(kept, /"elbow\+":\d/u, 'the time does not count: did the pedal ever feel the thumb?')
+    const name = kind === FIRST ? 'elbow+' : `${kind.id}/elbow+`
+    assert.ok(name in JSON.parse(kept || '{}'), 'the time does not count: did the pedal ever feel the thumb?')
     const said = (await page.locator('.oc-say.is-in p').textContent()) ?? ''
     assert.ok(said.length > 10, 'the coach says nothing')
     assert.ok((await contrast(page)) > 30, 'the review is blank')
@@ -204,7 +221,7 @@ try {
     assert.equal((await run(page, 16)).mode, 'drive', 'a touch after the review starts again')
 
     assert.deepEqual(wrong, [])
-    console.log(`Drove the corner at ${address} in ${time} s. The coach: ${said}`)
+    console.log(`Drove ${kind.name} round the corner at ${address} in ${time} s. The coach: ${said}`)
 } catch (error) {
     console.error(['What the page said before it failed:', ...wrong].join('\n  '))
     throw error

@@ -153,6 +153,31 @@ body {
 .oc-pad[data-push='brake'] .oc-knob {
     background: var(--hot);
 }
+/* The front tires give their most when the knob touches this. */
+.oc-most {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    bottom: 8px;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--hot);
+    outline: 1px solid var(--paper);
+    display: none;
+}
+.has-most .oc-most {
+    display: block;
+}
+.is-show .oc-most {
+    display: none;
+}
+.oc-pad.has-most.is-held {
+    opacity: 0.75;
+}
+.oc-pad-steer[data-push='over'] .oc-knob {
+    background: var(--hot);
+}
 .is-review .oc-pad {
     opacity: 0;
 }
@@ -253,6 +278,27 @@ body {
 }
 .oc-switches .is-off {
     opacity: 0.75;
+}
+/* The cars, on a line of their own under the switches. */
+.oc-switches {
+    flex-wrap: wrap;
+    right: 18px;
+}
+.oc-cars {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.oc-cars span {
+    margin-right: 2px;
+    font-weight: 700;
+    font-size: 15px;
+    text-shadow: 0 1px 0 var(--dark);
+}
+.oc-cars .is-here {
+    background: var(--paper);
+    color: var(--dark);
 }
 .is-review .oc-switch-pedal {
     display: none;

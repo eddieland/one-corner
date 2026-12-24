@@ -2,6 +2,7 @@
 
 import { layCorner } from '../core/corner.ts'
 import { CORNERS } from '../core/corners.ts'
+import { KINDS } from '../core/kinds.ts'
 import { cssHex, el, setText } from './dom.ts'
 import { POSTERS } from './posters.ts'
 
@@ -75,8 +76,8 @@ export interface Front {
     ladder: (gapS: number) => number
     /** Full stars were driven alone, hollow ones with help. */
     stamps: (here: string, stars: (id: string) => { full: number; hollow: number }, next: string | null) => void
-    /** How the two switches stand. */
-    switches: (long: boolean, help: boolean) => void
+    /** How the switches stand, and which car it is. */
+    switches: (long: boolean, help: boolean, car: string) => void
     ink: (id: string) => void
     wipe: (change: () => void) => Promise<void>
     sorry: (text: string) => void
@@ -95,6 +96,7 @@ export function createFront(
     root: HTMLElement,
     onStamp: (id: string) => void,
     onSwitch: (which: 'pedal' | 'help') => void,
+    onCar: (id: string) => void,
 ): Front {
     const front = el('div', 'oc-front')
     const title = el('div', 'oc-title')
@@ -155,6 +157,16 @@ export function createFront(
     }
     const pedalSwitch = makeSwitch('pedal')
     const helpSwitch = makeSwitch('help')
+    const carRow = el('div', 'oc-cars')
+    carRow.append(el('span', '', 'Car'))
+    const carButtons = KINDS.map((kind) => {
+        const button = el('button', '', kind.name)
+        button.type = 'button'
+        button.addEventListener('click', () => onCar(kind.id))
+        carRow.append(button)
+        return { id: kind.id, button }
+    })
+    switchRow.append(carRow)
     const sign = el('div', 'oc-sign')
     sign.hidden = true
     const wipe = el('div', 'oc-wipe')
@@ -229,7 +241,11 @@ export function createFront(
                 setText(stamp.stars, '★'.repeat(full) + '☆'.repeat(Math.max(0, hollow - full)))
             }
         },
-        switches(long, help) {
+        switches(long, help, car) {
+            for (const { id, button } of carButtons) {
+                button.classList.toggle('is-here', id === car)
+                button.setAttribute('aria-pressed', String(id === car))
+            }
             setText(pedalSwitch, long ? 'long pedal' : 'short pedal')
             setText(helpSwitch, help ? 'help is on' : 'help is off')
             helpSwitch.classList.toggle('is-off', !help)
