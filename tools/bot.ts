@@ -119,7 +119,7 @@ export function clumsyDrive(corner: Corner, better: Drive, faults: Faults, rng: 
 
 export function mend(faults: Faults, hint: Hint): Faults {
     // Whoever left the road comes back more careful, not faster.
-    const off = hint.worthS === 0
+    const off = hint.swaps === 0 || hint.kind === 'none'
     const next = { ...faults, caution: off ? faults.caution + 0.06 : faults.caution * 0.8, shake: faults.shake * 0.93 }
     const keep = 0.35
     if (hint.kind === 'brake') {

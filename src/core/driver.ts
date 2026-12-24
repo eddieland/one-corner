@@ -109,7 +109,7 @@ export interface Plan {
     /** Speeds to hold as well, where they are above zero: the pedal gives a little more or less to stay on them. */
     readonly speed?: Float32Array
     /** Whether the help holds the tail, and how hard: see `Drive`. */
-    readonly guardNm?: number
+    readonly guardNm: number
 }
 
 const LOOK_S = 0.1
@@ -142,7 +142,7 @@ export const reach = { lastM: 0 }
 export function drivePlan(corner: Corner, plan: Plan, widestM = 30): (Drive & { timeS: number }) | null {
     const car = createCar()
     placeCar(car, corner)
-    car.guardNm = plan.guardNm ?? 0
+    car.guardNm = plan.guardNm
     const recorder = new Recorder(corner)
     recorder.note(car)
     for (let i = 0; i < MOST_STEPS; i++) {

@@ -16,7 +16,8 @@ export type HintKind = 'brake' | 'release' | 'gas' | 'line' | 'thumb' | 'none'
 export interface Hint {
     readonly kind: HintKind
     readonly text: string
-    /** Seconds the change is worth when the same drive is repeated with it; 0 when it only keeps it on the road. */
+    /** Seconds the change is worth when the same drive is repeated with it; 0 when it only keeps it on the road, or when no single
+     * change wins and the hint names a habit. */
     readonly worthS: number
     /** Where on the road it happens, for the camera and for the mark painted on the next try. */
     readonly atM: number
@@ -295,12 +296,13 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         ['gas', { n: mine.n, pedal: mix(corner, mine.pedal, best.pedal, middle, end), guardNm }],
         ['line', { n: best.n, pedal: mine.pedal, guardNm }],
     ]
-    // The same question from the other side: what would this habit cost the better driver?
+    // The same question from the other side: what would this habit cost the better driver, who drives without help?
+    const alone = { guardNm: 0 }
     const habits: readonly (readonly [HintKind, Plan])[] = [
-        ['brake', { n: best.n, pedal: mix(corner, best.pedal, mine.pedal, 0, turn), speed: held(turn, end) }],
-        ['release', { n: best.n, pedal: best.pedal, speed: slowed(turn, middle) }],
-        ['gas', { n: best.n, pedal: mix(corner, best.pedal, mine.pedal, middle, end) }],
-        ['line', { n: mine.n, pedal: best.pedal, speed: lineSpeed(corner, mine.n, better) }],
+        ['brake', { n: best.n, pedal: mix(corner, best.pedal, mine.pedal, 0, turn), speed: held(turn, end), ...alone }],
+        ['release', { n: best.n, pedal: best.pedal, speed: slowed(turn, middle), ...alone }],
+        ['gas', { n: best.n, pedal: mix(corner, best.pedal, mine.pedal, middle, end), ...alone }],
+        ['line', { n: mine.n, pedal: best.pedal, speed: lineSpeed(corner, mine.n, better), ...alone }],
     ]
     let again = drivePlan(corner, plain)
     yield
@@ -335,8 +337,10 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         }
     }
     const gapS = mine.timeS - better.timeS
+    let habit = false
     if (gapS > 0.1 && worthS < gapS * 0.3) {
-        // No single piece mends this drive, because its faults lean on each other. Name the dearest habit instead.
+        // No single piece mends this drive, because its faults lean on each other. Name the dearest habit instead, but no
+        // time: what it costs the better driver is not what this driver would win.
         for (const [name, plan] of habits) {
             const drive = drivePlan(corner, plan)
             yield
@@ -344,12 +348,14 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
             if (costS > worthS) {
                 worthS = costS
                 kind = name
+                habit = true
             }
         }
     }
     if (thumb > worthS) {
         worthS = thumb
         kind = 'thumb'
+        habit = false
     }
     const say = (): Said => {
         switch (kind) {
@@ -386,7 +392,7 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         }
     }
     const [text, atM] = say()
-    return { kind, text, worthS: kind === 'none' ? 0 : Math.min(worthS, gapS), atM, swaps: swaps.length }
+    return { kind, text, worthS: kind === 'none' || habit ? 0 : Math.min(worthS, gapS), atM, swaps: swaps.length }
 }
 
 /** All of it at once, for tests and the bot. */
