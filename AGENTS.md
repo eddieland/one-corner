@@ -36,7 +36,8 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
 - **Vercel builds a preview only when a pull request asks for one**, with the label `preview`:
   `gh api repos/eddieland/one-corner/issues/<number>/labels -f 'labels[]=preview'`. Ask when the owner should look at or
   play something, not for a check that `npm run drive` can do here. The address is on the pull request about a minute
-  later. The same label again gives the newest commit. Open the address yourself before you give it to anyone.
+  later. The same label again gives the newest commit. Open the address yourself before you give it to anyone. Nothing
+  happens while there is a merge conflict: solve it, take the label off, put it on again.
 - CI has one required job, `ci-passed`, which needs all the others. Add each new job to its `needs`.
 - Record in the repository what a future session needs (a decision, a trap, a measurement): nothing else is kept.
 
