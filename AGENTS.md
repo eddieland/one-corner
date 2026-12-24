@@ -1,7 +1,8 @@
 # Rules for agents
 
 One Corner is a driving game for the phone: a deterministic core (`src/core`) that bots can drive without a screen, and
-the page around it (`src/app`, three.js with TSL). The README says what is in it and what was measured.
+the page around it (`src/app`, three.js with TSL). The README says what is in it and what was measured,
+`docs/roadmap.md` what comes next.
 
 ## Commands
 
