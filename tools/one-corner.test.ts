@@ -170,7 +170,7 @@ test('a car that leaves the road hears what its own thumbs did', () => {
         const corner = layCorner(spec, kind)
         const better = betterOf(corner)
         // Flat out along the better line: only the brake is missing.
-        const flatOut = drivePlan(corner, { n: better.plan.n, pedal: better.plan.pedal.map(() => 1) }, 14)
+        const flatOut = drivePlan(corner, { ...better.plan, pedal: better.plan.pedal.map(() => 1) }, 14)
         if (flatOut !== null) {
             assert.ok(isOff(flatOut), spec.id)
         }
@@ -334,11 +334,12 @@ test('the wheel that the help brakes holds less in the rain than on a dry road',
 })
 
 test('the coach names no time that only holding the speeds of a drive has cost', () => {
-    // This drive cannot be driven again freely. Its gas was once said to be worth 0.87 s, and wins 0.11 s.
+    // This drive cannot be driven again freely. Its gas was once said to be worth 0.87 s, and wins 0.11 s. Then its
+    // brake was said to be worth 1.56 s: that is what it would cost the better driver.
     const corner = layCorner(cornerOf('elbow'), LIVELY)
     const { drive } = newcomers(corner, HELPED, 9)[8] ?? assert.fail('nobody drove')
     const hint = coachNow(corner, drive, betterOf(corner))
-    assert.ok(hint.kind !== 'gas' || hint.worthS < 0.16, `${hint.kind} ${hint.worthS}`)
+    assert.ok(hint.worthS < 0.16, `${hint.kind} ${hint.worthS}`)
 })
 
 test('the coach asks about a helped drive with the hold of the help', () => {

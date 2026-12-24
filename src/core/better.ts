@@ -30,7 +30,7 @@ export function betterPlan(file: BetterFile, corner: Corner): Plan {
     if (entry === undefined) {
         throw new Error(`no better driver for ${corner.spec.id}`)
     }
-    return { n: Float32Array.from(entry.n), pedal: Float32Array.from(entry.pedal) }
+    return { n: Float32Array.from(entry.n), pedal: Float32Array.from(entry.pedal), guardNm: 0 }
 }
 
 export function betterDrive(file: BetterFile, corner: Corner): Better {

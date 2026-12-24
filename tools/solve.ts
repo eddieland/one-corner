@@ -103,7 +103,7 @@ function planOf(corner: Corner, knots: Knots, x: Float64Array): Plan {
         line.push((x[i] ?? 0) * 5)
     }
     const pedal = knots.pedal.map((_, i) => Math.max(-1, Math.min(1, x[free + i] ?? 0)))
-    return { n: curve(knots.line, line, corner.lengthM), pedal: steps(knots.pedal, pedal, corner.lengthM) }
+    return { n: curve(knots.line, line, corner.lengthM), pedal: steps(knots.pedal, pedal, corner.lengthM), guardNm: 0 }
 }
 
 function costOf(corner: Corner, knots: Knots, x: Float64Array): number {
