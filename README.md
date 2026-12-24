@@ -40,7 +40,8 @@ pad is one tap away on the start screen. On a computer: the arrow keys or W A S 
   browser, and nothing is sent anywhere.
 
 `src/core` is the driving: car, road, coach, help and better driver, without a screen. `src/app` is the page around it.
-`tools` holds the bots, the search and the browser check.
+`tools` holds the bots, the search, the test track and the browser check. [docs/car.md](docs/car.md) says how the car
+works, how it does beside real ones, and what in it is not real.
 
 ## Measured
 
