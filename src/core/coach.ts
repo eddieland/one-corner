@@ -306,6 +306,9 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
     yield
     // The question is only fair if the drive as it was can be driven again. At the limit it needs its speeds held.
     const strays = (drive: Drive | null): boolean => drive === null || Math.abs(drive.timeS - mine.timeS) > 0.25
+    // Where only the held speeds bring it back, a changed piece has to beat the free drive as well: what that wins by
+    // itself is nobody's doing.
+    const freeS = again === null || isOff(again) ? Infinity : again.timeS
     if (strays(again)) {
         again = drivePlan(corner, { ...plain, speed: mine.speed })
         yield
@@ -317,7 +320,7 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         pushedM += (mine.push[s] ?? 0) > 1.3 && (mine.pedal[s] ?? 0) < 0.3 && (mine.pedal[s] ?? 0) > -0.5 ? 1 : 0
     }
     const thumb = !fair || again === null || isOff(again) || pushedM < 12 ? 0 : mine.timeS - again.timeS
-    const base = again?.timeS ?? mine.timeS
+    const base = Math.min(freeS, again?.timeS ?? mine.timeS)
     let kind: HintKind = 'none'
     let worthS = WORTH_SAYING_S
     for (const [name, plan] of swaps) {
