@@ -8,14 +8,16 @@ import { longPedal, longPedalHeight } from '../src/core/controls.ts'
 import { layCorner } from '../src/core/corner.ts'
 import type { Corner, CornerSpec } from '../src/core/corner.ts'
 import { CORNERS } from '../src/core/corners.ts'
-import { Recorder, drivePlan, isOff } from '../src/core/driver.ts'
+import { Recorder, drivePlan, isOff, steerAlong } from '../src/core/driver.ts'
+import type { Drive } from '../src/core/driver.ts'
 import { Help } from '../src/core/help.ts'
 import { FIRST, KINDS } from '../src/core/kinds.ts'
 import type { Kind } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import { BETTER, betterOf, clumsyDrive, mend } from './bot.ts'
 import type { Faults } from './bot.ts'
-import { AFTER, BEFORE, HELPED, shareOnRoad, unsteady } from './newcomer.ts'
+import { AFTER, BEFORE, HELPED, firstDrive, shareOnRoad, unsteady } from './newcomer.ts'
+import type { Controls } from './newcomer.ts'
 
 const FLAT = {
     id: 'flat',
@@ -110,8 +112,7 @@ test('braking moves the nose down and lets it come back up past level', () => {
             }
             highest = Math.max(highest, car.dive)
         }
-        // An engine that holds back keeps the nose a little lower.
-        assert.ok(highest > (kind.engineBrakeN > 0 ? -0.4 : 0.3), `${kind.id}: ${highest}`)
+        assert.ok(highest > 0.3, `${kind.id}: ${highest}`)
     }
 })
 
@@ -206,14 +207,101 @@ test('with the help on, a newcomer with a late and shaking thumb gets round ever
 })
 
 test('the help only ever takes gas away: it never gives more than the thumb asks for', () => {
-    const corner = layCorner(CORNERS[0] ?? FLAT)
-    const help = new Help(corner)
-    const car = createCar()
-    placeCar(car, corner)
-    for (let i = 0; i < 1500; i++) {
-        const asked = Math.sin(i / 90)
-        const given = help.ease(car, corner, asked)
-        assert.ok(given <= Math.max(asked, 0) + 1e-9)
-        stepCar(car, corner, 0, given)
+    for (const [spec, kind] of CORNERS.flatMap((one) => KINDS.map((car) => [one, car] as const))) {
+        const corner = layCorner(spec, kind)
+        const help = new Help(corner)
+        const car = createCar()
+        placeCar(car, corner)
+        for (let i = 0; i < 1500; i++) {
+            const asked = Math.sin(i / 90)
+            const given = help.ease(car, corner, asked)
+            assert.ok(given <= Math.max(asked, 0) + 1e-9, `${kind.id} ${spec.id}`)
+            stepCar(car, corner, Math.sin(i / 70) * 0.6, given)
+        }
+    }
+})
+
+test('the wheel that the help brakes only ever holds a swing back, and costs nothing in a steady bend', () => {
+    for (const kind of KINDS.filter((one) => one.wheels)) {
+        for (const bank of [0, -0.42]) {
+            const bend = layCorner({ ...FLAT, pieces: [[900, 0.008, 0.008]], bank: () => bank }, kind)
+            // The same car twice, one step long: with the help's hold on the tail and without.
+            for (const yawRate of [-0.2, 0, 0.1, 0.35, 0.8, 1.5]) {
+                const [held, free] = [4500, 0].map((guardNm) => {
+                    const car = createCar()
+                    placeCar(car, bend)
+                    Object.assign(car, { yawRate, guardNm })
+                    stepCar(car, bend, 0.3, 0)
+                    return car
+                })
+                assert.ok(Math.abs(held?.yawRate ?? 9) <= Math.abs(free?.yawRate ?? 0) + 1e-12, `${kind.id} ${yawRate}`)
+            }
+            const middle = new Float32Array(bend.lengthM + 1)
+            const settled = createCar()
+            placeCar(settled, bend)
+            const hold = (car: Car, steps: number): void => {
+                for (let i = 0; i < steps; i++) {
+                    stepCar(car, bend, steerAlong(car, bend, middle), 0.2)
+                }
+            }
+            hold(settled, 720)
+            assert.ok(Math.abs(settled.n) < 2, `${kind.id} is on the road: ${settled.n}`)
+            const [held, free] = [4500, 0].map((guardNm) => {
+                const car = { ...settled, guardNm }
+                hold(car, 240)
+                return car.speed
+            })
+            assert.ok(Math.abs((held ?? 0) - (free ?? 9)) < 0.001, `${kind.id}, bank ${bank}: ${held} and ${free}`)
+        }
+    }
+})
+
+/** Newcomers' drives, kept as the page keeps them, with how far the tail was out in the last 45 m of each. */
+function newcomers(
+    corner: Corner,
+    controls: Controls,
+    people: number,
+): { drive: Drive; done: boolean; tailDeg: number }[] {
+    return Array.from({ length: people }, (_, person) => {
+        const rng = createRng(500 + person).fork(corner.spec.id)
+        const recorder = new Recorder(corner)
+        const tail: [number, number][] = []
+        const time = firstDrive(corner, controls, rng.range(0.9, 2), rng, (car) => {
+            recorder.note(car)
+            const angle = -Math.atan2(car.side, Math.max(4, car.speed)) * Math.sign(car.yawRate)
+            tail.push([car.s, car.pushRear > 1.35 ? 90 : (angle * 180) / Math.PI])
+        })
+        const from = (tail.at(-1)?.[0] ?? 0) - 45
+        const tailDeg = Math.max(...tail.filter(([s]) => s > from).map(([, deg]) => deg))
+        return { drive: time === null ? recorder.giveUp() : recorder.drive, done: time !== null, tailDeg }
+    })
+}
+
+test('whoever hears that the tail came round had a tail that did', () => {
+    let told = 0
+    for (const [spec, kind] of CORNERS.flatMap((one) => KINDS.map((car) => [one, car] as const))) {
+        const corner = layCorner(spec, kind)
+        for (const { drive, done, tailDeg } of newcomers(corner, AFTER, 20)) {
+            if (!done && coachNow(corner, drive, betterOf(corner)).text.includes('tail came round')) {
+                told += 1
+                assert.ok(tailDeg > 8, `${kind.id} ${spec.id}: ${tailDeg}`)
+            }
+        }
+    }
+    assert.ok(told > 10, String(told))
+})
+
+test('a drive with the help on can be driven again by the coach, held tail and all', () => {
+    for (const kind of KINDS) {
+        const missed = CORNERS.map((spec) => {
+            const corner = layCorner(spec, kind)
+            return newcomers(corner, HELPED, 10).filter(({ drive, done }) => {
+                const { n, pedal, guardNm } = drive
+                const again = done ? drivePlan(corner, { n, pedal, guardNm }) : null
+                return done && (again === null || Math.abs(again.timeS - drive.timeS) > 0.25)
+            }).length
+        }).reduce((sum, count) => sum + count, 0)
+        // The others have their speeds held as well, and then every one of them is.
+        assert.ok(missed <= 28, `${kind.id}: ${missed} of 80`)
     }
 })

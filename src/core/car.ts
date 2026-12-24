@@ -40,9 +40,9 @@ const RIMS_FRONT_KG = 20
 const RIMS_REAR_KG = 55
 /** How much faster than the road the rear wheels can turn before the engine is at its end. */
 const REVS_LEFT = 1.35
+/** Stability control leaves a swing this small alone, rad/s: thumbs tremble. */
+const SWING_LEFT_ALONE = 0.1
 const HALF_TRACK_M = 0.86
-/** One front wheel can brake with about this much. */
-const MOST_GUARD_NM = 2800
 /** A thumb all the way over asks for a little more slip than the best. */
 export const FULL_THUMB = 1.38
 const LOCK_RAD = 0.62
@@ -295,15 +295,21 @@ function stepOnWheels(car: Car, corner: Corner): void {
     car.used = (Math.hypot(alongFront, acrossFront) + Math.hypot(alongRear, acrossRear)) / (mostFront + mostRear)
     move(car, corner, alongFront, acrossFront, alongRear, acrossRear)
     if (car.guardNm > 0) {
-        guard(car, (acrossRear + acrossFront) / MASS)
+        guard(car, (acrossRear + acrossFront) / MASS - 9.81 * bank, (mostFront / 2) * HALF_TRACK_M)
     }
 }
 
-/** What stability control does: one front wheel is braked against the swing, which also costs a little speed. */
-function guard(car: Car, across: number): void {
-    const v = Math.max(4, car.speed)
-    const swing = car.yawRate - across / v
-    const moment = limit(car.guardNm * swing, MOST_GUARD_NM)
+/**
+ * What stability control does: a car that turns faster than its path has one front wheel braked against the swing, as hard
+ * as that wheel can hold, which also costs a little speed. It never turns a car into a bend.
+ */
+function guard(car: Car, across: number, mostNm: number): void {
+    const swing = car.yawRate - across / Math.max(4, car.speed)
+    const over = Math.abs(swing) - SWING_LEFT_ALONE
+    if (over <= 0 || swing * car.yawRate <= 0) {
+        return
+    }
+    const moment = Math.min(car.guardNm * over, mostNm) * Math.sign(swing)
     car.yawRate -= (moment / INERTIA) * STEP_S
     car.speed = Math.max(2.5, car.speed - (Math.abs(moment) / HALF_TRACK_M / MASS) * STEP_S)
 }

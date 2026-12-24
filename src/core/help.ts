@@ -16,7 +16,7 @@ const SPARE = 0.92
 const MOST_BRAKE = -0.65
 /** How far ahead it looks for the edge of the road, in seconds. */
 const EDGE_S = 0.7
-/** How hard it brakes one wheel against a swinging tail, for the cars whose tail can swing. */
+/** How hard it brakes one wheel against a car that turns faster than its path, where the tail can swing (`guard`). */
 const GUARD_NM = 4500
 
 export class Help {

@@ -18,6 +18,8 @@ export interface Drive {
     readonly pedal: Float32Array
     readonly used: Float32Array
     readonly push: Float32Array
+    /** How hard the help held the tail, `guardNm` of the car: a drive repeated without it would be another car's. */
+    guardNm: number
     /** The furthest the middle of the car got from the middle of the road, and where. */
     widestM: number
     widestAt: number
@@ -34,6 +36,7 @@ export function emptyDrive(corner: Corner): Drive & { timeS: number } {
         pedal: make(),
         used: make(),
         push: make(),
+        guardNm: 0,
         widestM: 0,
         widestAt: 0,
     }
@@ -68,6 +71,7 @@ export class Recorder {
             drive.used[i] = car.used
             drive.push[i] = Math.max(car.pushFront, car.pushRear)
         }
+        drive.guardNm = car.guardNm
         if (Math.abs(car.n) > drive.widestM) {
             drive.widestM = Math.abs(car.n)
             drive.widestAt = car.s
@@ -104,6 +108,8 @@ export interface Plan {
     readonly pedal: Float32Array
     /** Speeds to hold as well, where they are above zero: the pedal gives a little more or less to stay on them. */
     readonly speed?: Float32Array
+    /** Whether the help holds the tail, and how hard: see `Drive`. */
+    readonly guardNm?: number
 }
 
 const LOOK_S = 0.1
@@ -136,6 +142,7 @@ export const reach = { lastM: 0 }
 export function drivePlan(corner: Corner, plan: Plan, widestM = 30): (Drive & { timeS: number }) | null {
     const car = createCar()
     placeCar(car, corner)
+    car.guardNm = plan.guardNm ?? 0
     const recorder = new Recorder(corner)
     recorder.note(car)
     for (let i = 0; i < MOST_STEPS; i++) {
