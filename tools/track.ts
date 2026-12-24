@@ -209,10 +209,13 @@ export interface Changed {
     readonly spun: boolean
 }
 
-/** Settled in a bend at a share of the most it can do, then the pedal goes somewhere else and the thumb stays. */
+/**
+ * Settled in a bend at a share of the most it can do, then the pedal goes somewhere else and the thumb stays. A share
+ * that is never reached is a thumb all the way over.
+ */
 export function changePedal(corner: Corner, kmh: number, share: number, pedal: number, afterS = 1): Changed {
     const { curve, mostG } = circle(corner, kmh)
-    const thumb = curve.find((at) => at.g >= mostG * share)?.thumb ?? 0
+    const thumb = curve.find((at) => at.g >= mostG * share)?.thumb ?? 1
     const run = new Run(corner, kmh)
     run.run(3, () => ({ steer: thumb, pedal: run.hold(kmh) }))
     const [turned, pulled] = [run.car.yawRate, run.across]
@@ -329,7 +332,7 @@ export function report(): [string, string][] {
     const stop = stopping(flat, 100)
     say('100 km/h to 0, best pedal', `${n1(stop.bestM)} m`)
     say('100 km/h to 0, on the floor', `${n1(stop.flatM)} m`)
-    for (const kmh of [60, 100, 180]) {
+    for (const kmh of [80, 100, 180]) {
         const round = circle(flat, kmh)
         say(`circle at ${kmh} km/h`, `${n2(round.mostG)} g`)
         if (kmh === 100) {
@@ -350,6 +353,7 @@ export function report(): [string, string][] {
         ['the same, closer to the limit', -0.33, 100, 0.95],
         ['half gas, 60 km/h', 0.5, 60, 0.95],
         ['full gas, 60 km/h', 1, 60, 0.95],
+        ['the same, thumb all the way over', 1, 60, 2],
     ] as const) {
         const now = changePedal(flat, kmh, part, pedal)
         say(`${name}: turning after 1 s`, percent(now.turnsAfter))

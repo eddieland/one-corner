@@ -36,16 +36,16 @@ Most felt first.
    then is not._
 2. **Gas does not bring the tail round.** In the hardest steady circle the rear tires are at 60 % of their best slip,
    and the car holds back any turn that is faster than its path (5200 Nm for each rad/s, which no real car has). Full
-   gas at 60 km/h makes a slide of 8 degrees at the most, with 330 hp for each ton at the rear wheels. The brake does
-   bring it round: a third of it, close to the limit, makes 47 degrees. Lifting off changes little; whether too little
-   is not known. _Felt: yes, on the way out of every slow corner._
+   gas at 60 km/h makes a slide of 8 degrees close to the limit and 18 with the thumb all the way over, with 330 hp for
+   each ton at the rear wheels. The brake does bring it round: a third of it, close to the limit, makes 47 degrees.
+   Lifting off changes little; whether too little is not known. _Felt: yes, on the way out of every slow corner._
 3. **Wheels have no speed of their own.** A pedal is a force, and nothing has to spin up or lock first. Once it asks for
    more than the grip, side grip drops to a quarter, and it is back as soon as the pedal asks for less. _Felt: yes, in a
    bend with the brake on, and on the gas on the way out._
 4. **Small slides are caught for you.** The front wheels turn into the slide at once, however fast it comes. A tail that
    is 30 degrees out swings back over by nothing with the thumb let go, by 3 degrees with half a thumb against it and by
-   29 with a whole one. At 45 degrees it spins, whatever the thumb does. Part of this is meant, see below. _Felt: yes, a
-   slide up to there asks for no skill._
+   29 with a whole one. At 45 degrees it spins, whatever the thumb does. (All at 80 km/h and off the pedals.) Part of
+   this is meant, see below. _Felt: yes, a slide up to there asks for no skill._
 5. **The bank does not press.** The Bowl holds the car across but does not push it down: 1.66 g at 100 km/h. Worked out
    by hand with these tires it should be about 2.6 g. _Felt: only there, as a wall that helps less than it looks._
 6. **Rain is a dry road with less of everything.** The thumb lets go at the same place. A wet tire is as stiff as a dry
