@@ -4,6 +4,7 @@ import type { MeshBasicNodeMaterial } from 'three/webgpu'
 
 import { WHEELBASE_M } from '../core/car.ts'
 import type { Car } from '../core/car.ts'
+import { colorPush } from './feel.ts'
 import { createGhostMaterial, createPrintMaterial, createShadowMaterial, createTireMaterial } from './print.tsl.ts'
 import type { Inks } from './print.tsl.ts'
 import { Shape } from './shapes.ts'
@@ -107,6 +108,8 @@ export interface CarModel {
     readonly root: Group
     /** Show the car as it is. `spinM` is how far the wheels have rolled. */
     pose: (car: Car, height: number, grade: number, bank: number, spinM: number) => void
+    /** Whether the tires take on color as soon as they work, or only near their best. */
+    tells: boolean
     dispose: () => void
 }
 
@@ -154,8 +157,9 @@ export function createCarModel(inks: Inks, paint: number, stripe: number, ghost:
         shadow.frustumCulled = false
         root.add(shadow)
     }
-    return {
+    const model: CarModel = {
         root,
+        tells: false,
         pose(car, height, grade, bank, spinM) {
             // The game's plane is x forward, y left; three's is x, -z.
             root.position.set(car.x, height, -car.y)
@@ -167,7 +171,8 @@ export function createCarModel(inks: Inks, paint: number, stripe: number, ghost:
             for (const wheel of wheels) {
                 wheel.turn.rotation.y = wheel.front ? car.wheelAngle : 0
                 wheel.roll.rotation.x = (spinM / WHEEL_M) % (Math.PI * 2)
-                wheel.push.value = Math.max(0, wheel.front ? car.pushFront : car.pushRear)
+                const push = Math.max(0, wheel.front ? car.pushFront : car.pushRear)
+                wheel.push.value = model.tells ? colorPush(push) : push
             }
         },
         dispose() {
@@ -176,6 +181,7 @@ export function createCarModel(inks: Inks, paint: number, stripe: number, ghost:
             }
         },
     }
+    return model
 }
 
 /** The slip a wheel shows beyond its best, for smoke and sound. */

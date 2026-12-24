@@ -43,3 +43,8 @@ export function steerWay(roomPx: number): number {
 export function steerCurve(part: number): number {
     return part * (0.35 + 0.65 * Math.abs(part))
 }
+
+/** The other way round: the share of the way at which the thumb steers this much, 0 to 1. */
+export function steerPart(steer: number): number {
+    return (Math.sqrt(0.35 ** 2 + 4 * 0.65 * Math.min(1, Math.abs(steer))) - 0.35) / (2 * 0.65)
+}

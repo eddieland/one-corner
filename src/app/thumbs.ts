@@ -3,10 +3,13 @@
  * The right one is the pedal. Long, it is a fixed slider up the edge: where the thumb stands is how much. Short, it
  * begins where the thumb lands. Keys and a gamepad do the same.
  */
-import { SHORT_PEDAL_PX, longPedal, longPedalHeight, steerCurve, steerWay } from '../core/controls.ts'
+import { SHORT_PEDAL_PX, longPedal, longPedalHeight, steerCurve, steerPart, steerWay } from '../core/controls.ts'
 import { el } from './dom.ts'
 
 const KEY_PER_S = 4.2
+/** How far the knob goes on its ring, and how wide it is. */
+const KNOB_WAY_PX = 58
+const KNOB_PX = 54
 
 export interface Thumbs {
     /** -1 right .. 1 left, as the car wants it. */
@@ -22,6 +25,8 @@ export interface Thumbs {
     setLong: (long: boolean) => void
     /** Where on the long pedal the back begins to slide and the front wheels lock, each from 0 to 1. */
     markLimits: (gas: number, brake: number) => void
+    /** Where on the way to each side the front tires give their most, as steering from 0 to 1. Null hides the marks. */
+    markSteer: (most: number | null) => void
 }
 
 interface Pad {
@@ -52,6 +57,11 @@ export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs 
     }
     const left = makePad('steer')
     const right = makePad('pedal')
+    const ends = [-1, 1].map((side) => {
+        const mark = el('i', 'oc-most')
+        left.ring.append(mark)
+        return { side, mark }
+    })
     // The long pedal: a thin bar at the very edge, so that the thumb stands beside it and the road stays free.
     const bar = el('div', 'oc-long')
     const fill = el('i', 'oc-fill')
@@ -188,7 +198,7 @@ export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs 
             thumbs.pedal = Math.max(-1, Math.min(1, right.value + keyPedal + padPedal))
             const steerShown = left.id === -1 && show !== null ? -show.steer : left.value - keySteer
             const pedalShown = right.id === -1 && show !== null ? show.pedal : right.value + keyPedal
-            left.knob.style.transform = `translate(${Math.max(-1, Math.min(1, steerShown)) * 58}px, 0)`
+            left.knob.style.transform = `translate(${Math.max(-1, Math.min(1, steerShown)) * KNOB_WAY_PX}px, 0)`
             right.knob.style.transform = `translate(0, ${-Math.max(-1, Math.min(1, pedalShown)) * 46}px)`
             right.ring.dataset['push'] = pedalShown > 0.05 ? 'gas' : pedalShown < -0.05 ? 'brake' : ''
             surface.classList.toggle('has-keys', keysUsed)
@@ -213,6 +223,16 @@ export function createThumbs(surface: HTMLElement, onTouch: () => void): Thumbs 
             locks.style.bottom = `${longPedalHeight(-brake) * 100}%`
             slides.style.opacity = gas < 0.95 ? '1' : '0'
             locks.style.opacity = brake < 0.95 ? '1' : '0'
+        },
+        markSteer(most) {
+            left.ring.classList.toggle('has-most', most !== null)
+            if (most === null) {
+                return
+            }
+            for (const { side, mark } of ends) {
+                mark.style.transform = `translateX(${side * (steerPart(most) * KNOB_WAY_PX + KNOB_PX / 2)}px)`
+            }
+            left.ring.dataset['push'] = Math.abs(thumbs.steer) > most ? 'over' : ''
         },
     }
     return thumbs

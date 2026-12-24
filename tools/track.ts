@@ -322,12 +322,13 @@ const n1 = (value: number): string => value.toFixed(1)
 const n2 = (value: number): string => value.toFixed(2)
 const percent = (value: number): string => `${Math.round(value * 100)} %`
 
-/** How hard a tire is pushed when it is first heard (`near` in src/app/sound.ts). */
-const HEARD_AT = 0.66
+/** How hard a tire is pushed when it is first heard: src/app/sound.ts, and src/app/feel.ts for the cars that tell. */
+const HEARD_AT = { late: 0.66, early: 0.3 }
 
 /** Every test on one car, as a name and a number. */
 export function report(kind: Kind): [string, string][] {
     const flat = pad(kind)
+    const heardAt = kind === FIRST ? HEARD_AT.late : HEARD_AT.early
     const rows: [string, string][] = []
     const say = (name: string, text: string): void => {
         rows.push([name, text])
@@ -343,11 +344,11 @@ export function report(kind: Kind): [string, string][] {
             say('  rear tires then, share of best slip', percent(round.pushRear))
             say('  pull left with the thumb all over', percent(round.fullThumb))
             say('  understeer', `${n1(round.gradientDeg)} deg/g`)
-            const heard = round.curve.find((at) => at.push >= HEARD_AT)
+            const heard = round.curve.find((at) => at.push >= heardAt)
             say('  grip in use when first heard', percent((heard?.g ?? 0) / round.mostG))
         }
     }
-    say('first heard to best, thumb over in 0.5 s', `${n2(warning(flat, 100, 0.5, HEARD_AT))} s`)
+    say('first heard to best, thumb over in 0.5 s', `${n2(warning(flat, 100, 0.5, heardAt))} s`)
     const step = answer(flat, 100, 0.4)
     say('sudden thumb: to 90 % of the pull', `${n2(step.riseS)} s`)
     say('  turning overshoots by', percent(step.over))

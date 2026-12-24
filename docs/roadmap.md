@@ -43,9 +43,11 @@ a much higher price on every movement of a thumb.
 From playing the prototype on a phone:
 
 - Gas and brake were too hard to control with the short pads, and the steering was twitchy. The tall pedal, the calmer
-  steering and the help are meant to solve that. **Nobody has said yet how they feel.** The bots say they are steadier,
-  and bots have no hands.
+  steering and the help are meant to solve that.
 - The slides and the coach were reasonable.
+- With the tall pedal and the calmer steering: a big improvement. The car itself still needs work, so there are now
+  three to choose from ([car.md](car.md)). **Which one stays is open.** The others go again, with their switch and their
+  files.
 - More rounds of this are expected.
 
 ## Open

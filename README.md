@@ -21,6 +21,8 @@ pad is one tap away on the start screen. On a computer: the arrow keys or W A S 
 | In the address | Does                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------- |
 | `?corner=goat` | Opens on another corner: the ids are in `src/core/corners.ts`                             |
+| `?car=lively`  | Another car: `first`, `steady` or `lively`                                                |
+| `?tell=1`      | The tires tell early, whatever the car; `?tell=0` as late as they did at first            |
 | `?step=1`      | Time stands still until `oneCorner.advance(ms)` is called: for a script that plays        |
 | `?gl=1`        | WebGL 2, which iPhones get anyway                                                         |
 | `?webgpu=1`    | WebGPU on an iPhone too                                                                   |
@@ -34,6 +36,8 @@ pad is one tap away on the start screen. On a computer: the arrow keys or W A S 
   player drives, and `src/core/better.json` keeps them.
 - **The coach asks the physics.** After a finished drive it drives your try again with one piece changed, and names the
   change worth most. If the car left the road, it says what the thumbs did in the seconds before.
+- **Three cars,** to choose on the start screen until a player has said which one stays: the one from before, and two
+  whose wheels lock and spin, and whose tires are heard and seen before they let go. Best times are kept for each.
 - **Help, on at first:** the car eases off when it is too fast for the road, and does not let the thumb spin or lock the
   wheels. It never steers and never gives gas. Times driven with it say so, are kept apart and earn hollow stars.
 - **All of it is made in code**, picture and sound: there are no model, texture or audio files. Best times stay in the

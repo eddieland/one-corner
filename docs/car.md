@@ -112,6 +112,30 @@ The coach is as right as before. Of 945 drives that left the road with no help (
 repeats it with 20), all 88 that were told the tail came round had a tail that did. "The tires had grip left" was wrong
 for 17 of 97 in the first car, 8 of 66 in Steady and 13 of 75 in Lively.
 
+### Telling before it goes
+
+Steady and Lively also say sooner that the grip is running out (`src/app/feel.ts`). `?tell=1` gives that to the first
+car as well and `?tell=0` takes it from the others, so that the car and the telling can be judged apart.
+
+|                                                            | before | after  |
+| ---------------------------------------------------------- | ------ | ------ |
+| Grip in use when the tires are first heard                 | 97 %   | 69 %   |
+| From there to the best slip, thumb over in 0.5 s           | 0.10 s | 0.24 s |
+| Tires against engine on full gas, at 80 % of the best slip | −14 dB | −4 dB  |
+| The same at the best slip                                  | −9 dB  | +5 dB  |
+
+The decibels come from the sound code rendered without a phone, above 450 Hz, where a phone's speaker can play, and
+leave out that the engine steps back.
+
+- **Sound.** A hiss that grows with the work, then a voice for each end: the front groans and flutters, the rear howls
+  and falls in pitch. The engine steps back a little.
+- **Tires** take on color from the same moment, front and rear apart.
+- **The steering ring** has a mark on each side where the front tires give their most. Braking moves the marks in.
+- **The camera** follows where the car goes and not where it points, so a slide is seen as an angle. The horizon tips by
+  a degree and a half for each g, and the picture trembles a little before the tires let go.
+
+No phone shakes: a page on an iPhone cannot do it, and one car should feel the same on all of them.
+
 ## Not real, and meant to be
 
 - **The thumb asks for grip, not for an angle.** Full thumb is a little more slip than the best, at every speed. Driving

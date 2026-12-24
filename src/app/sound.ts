@@ -3,11 +3,13 @@
  * they are past it, so that a thumb can find the limit without the eyes leaving the road.
  */
 import type { Car } from '../core/car.ts'
+import { tell } from './feel.ts'
 
 export interface Sound {
     /** Call from a touch: phones allow sound only then. */
     wake: () => void
-    drive: (car: Car, offRoad: number, running: boolean) => void
+    /** With `tells`, the tires are heard long before they let go, and the front sounds different from the rear. */
+    drive: (car: Car, offRoad: number, running: boolean, tells: boolean, wet: boolean) => void
     /** One tenth falling off the ladder. `step` counts them, so that they climb in pitch. */
     tick: (step: number) => void
     stamp: () => void
@@ -18,7 +20,7 @@ export interface Sound {
 
 const GEARS = [15, 23, 31, 39, 47, 60]
 
-function noiseBuffer(context: AudioContext): AudioBuffer {
+function noiseBuffer(context: BaseAudioContext): AudioBuffer {
     const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
     const data = buffer.getChannelData(0)
     // A fixed scramble: noise needs no real randomness.
@@ -31,13 +33,13 @@ function noiseBuffer(context: AudioContext): AudioBuffer {
 }
 
 /** Every voice of the car, running and silent. */
-function build(ctx: AudioContext) {
-    const out = ctx.createDynamicsCompressor()
-    out.threshold.value = -14
-    out.ratio.value = 6
+function build(ctx: BaseAudioContext) {
+    const squeeze = ctx.createDynamicsCompressor()
+    squeeze.threshold.value = -14
+    squeeze.ratio.value = 6
     const master = ctx.createGain()
     master.gain.value = 0.85
-    master.connect(out).connect(ctx.destination)
+    master.connect(squeeze).connect(ctx.destination)
     const noise = ctx.createBufferSource()
     noise.buffer = noiseBuffer(ctx)
     noise.loop = true
@@ -51,7 +53,8 @@ function build(ctx: AudioContext) {
     const throat = ctx.createBiquadFilter()
     throat.type = 'lowpass'
     throat.Q.value = 1.4
-    clip.connect(throat).connect(engine).connect(master)
+    const out = ctx.createGain()
+    clip.connect(throat).connect(engine).connect(out).connect(master)
     const voices = (
         [
             ['sawtooth', 1, 0.42],
@@ -97,11 +100,34 @@ function build(ctx: AudioContext) {
         cry.start()
         return { cry, ratio }
     })
-    return { master, engine, throat, voices, wind, scrub, gravel, howl, cries }
+
+    // The front, only for the cars that tell: a low, rough groan. It flutters once the front runs wide.
+    const groan = ctx.createGain()
+    groan.gain.value = 0
+    const groanTone = ctx.createBiquadFilter()
+    groanTone.type = 'bandpass'
+    groanTone.frequency.value = 620
+    groanTone.Q.value = 1.1
+    const flutter = ctx.createGain()
+    flutter.connect(groanTone).connect(groan).connect(master)
+    const beat = ctx.createOscillator()
+    beat.frequency.value = 23
+    const beats = ctx.createGain()
+    beats.gain.value = 0
+    beat.connect(beats).connect(flutter.gain)
+    beat.start()
+    const low = ctx.createOscillator()
+    low.type = 'sawtooth'
+    low.connect(flutter)
+    low.start()
+    noise.connect(flutter)
+    return { master, engine, throat, voices, wind, scrub, gravel, howl, cries, groan, beats, low, out }
 }
 
-export function createSound(): Sound {
-    let context: AudioContext | null = null
+export function createSound(
+    open: () => BaseAudioContext = () => new AudioContext({ latencyHint: 'interactive' }),
+): Sound {
+    let context: BaseAudioContext | null = null
     let nodes: ReturnType<typeof build> | null = null
     let gear = 0
     let shiftUntil = 0
@@ -110,6 +136,31 @@ export function createSound(): Sound {
         if (context !== null) {
             param.setTargetAtTime(value, context.currentTime, overS)
         }
+    }
+
+    const told = { front: 0, rear: 0, frontGone: 0, rearGone: 0 }
+    /**
+     * Rubber that works hisses, louder and higher as it nears its best. Then it lets go, and each end has its own word:
+     * the front groans and flutters, the rear howls and falls in pitch. Water hisses and does not howl.
+     */
+    const sing = (voices: ReturnType<typeof build>, car: Car, dry: number, wet: boolean): void => {
+        const { front, rear, frontGone, rearGone } = tell(car, told)
+        const most = Math.max(front, rear)
+        const gone = Math.max(frontGone, rearGone)
+        const now = context?.currentTime ?? 0
+        // The engine steps back for the tires: on the gas out of a bend it would cover them.
+        ease(voices.out.gain, 1 - 0.35 * most * dry, 0.05)
+        ease(voices.scrub.gain.gain, dry * (most * 0.22 + most ** 3 * 0.2 + gone * 0.1), 0.02)
+        ease(voices.scrub.filter.frequency, 520 + most * 900 + (wet ? 900 : 0), 0.03)
+        const rubber = wet ? 0.35 : 1
+        ease(voices.howl.gain, dry * rubber * (rear ** 4 * 0.05 + rearGone * 0.17), 0.02)
+        const cry = 520 + rear * 260 - rearGone * 230 + Math.sin(now * 31) * 18 * rearGone
+        for (const { cry: voice, ratio } of voices.cries) {
+            ease(voice.frequency, cry * ratio, 0.02)
+        }
+        ease(voices.groan.gain, dry * rubber * (front ** 4 * 0.12 + frontGone * 0.3), 0.02)
+        ease(voices.low.frequency, 205 - front * 40 - frontGone * 45, 0.03)
+        ease(voices.beats.gain, 0.15 + frontGone * 0.7, 0.03)
     }
 
     /** One struck note. */
@@ -134,16 +185,16 @@ export function createSound(): Sound {
     return {
         wake() {
             if (context === null) {
-                context = new AudioContext({ latencyHint: 'interactive' })
+                context = open()
                 nodes = build(context)
             }
-            if (context.state !== 'running') {
+            if (context instanceof AudioContext && context.state !== 'running') {
                 context.resume().catch(() => {
                     // Not allowed yet: the next touch asks again.
                 })
             }
         },
-        drive(car, offRoad, running) {
+        drive(car, offRoad, running, tells, wet) {
             if (context === null || nodes === null) {
                 return
             }
@@ -168,6 +219,13 @@ export function createSound(): Sound {
             ease(nodes.engine.gain, running ? (0.085 + gas * 0.13) * cut : 0.05, 0.03)
             ease(nodes.wind.gain.gain, running ? (kmh / 60) ** 2 * 0.3 : 0.02, 0.1)
             ease(nodes.wind.filter.frequency, 300 + kmh * 14, 0.1)
+            ease(nodes.gravel.gain.gain, offRoad * Math.min(1, kmh / 15) * 0.9, 0.04)
+            if (tells) {
+                sing(nodes, car, running ? 1 - offRoad : 0, wet)
+                return
+            }
+            ease(nodes.out.gain, 1)
+            ease(nodes.groan.gain, 0)
             const push = Math.max(car.pushFront, car.pushRear)
             const moving = Math.min(1, kmh / 12) * (1 - offRoad) * (running ? 1 : 0)
             // The song of the limit: silent below two thirds, clear at the best, ugly beyond.
@@ -180,7 +238,6 @@ export function createSound(): Sound {
             for (const { cry: voice, ratio } of nodes.cries) {
                 ease(voice.frequency, cry * ratio, 0.03)
             }
-            ease(nodes.gravel.gain.gain, offRoad * Math.min(1, kmh / 15) * 0.9, 0.04)
         },
         tick(step) {
             strike(430 * 1.0595 ** (step * 2), 0, 0.09, 0.22, 'triangle')
@@ -200,7 +257,7 @@ export function createSound(): Sound {
             strike(98, 0.09, 0.4, 0.3, 'sawtooth')
         },
         quiet() {
-            if (context?.state === 'running') {
+            if (context instanceof AudioContext && context.state === 'running') {
                 context.suspend().catch(() => {
                     // Already gone.
                 })
