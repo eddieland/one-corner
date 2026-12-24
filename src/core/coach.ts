@@ -16,8 +16,11 @@ export type HintKind = 'brake' | 'release' | 'gas' | 'line' | 'thumb' | 'none'
 export interface Hint {
     readonly kind: HintKind
     readonly text: string
-    /** Seconds the change is worth when the same drive is repeated with it; 0 when it only keeps it on the road, or when no single
-     * change wins and the hint names a habit. */
+    /**
+     * Seconds won when this same drive is repeated with the better pedal or line in that one piece, and nothing else.
+     * 0 when that wins nothing by itself: the hint then names a habit, keeps the car on the road, or names a change that
+     * won only with the better driver's speeds held.
+     */
     readonly worthS: number
     /** Where on the road it happens, for the camera and for the mark painted on the next try. */
     readonly atM: number
@@ -325,6 +328,8 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
     const base = Math.min(freeS, again?.timeS ?? mine.timeS)
     let kind: HintKind = 'none'
     let worthS = WORTH_SAYING_S
+    let winner: Plan | null = null
+    let wonS = 0
     for (const [name, plan] of swaps) {
         const drive = fair ? drivePlan(corner, plan) : null
         yield
@@ -334,10 +339,11 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         if (!isOff(drive) && base - drive.timeS > worthS) {
             worthS = base - drive.timeS
             kind = name
+            winner = plan
+            wonS = Math.min(base, mine.timeS) - drive.timeS
         }
     }
     const gapS = mine.timeS - better.timeS
-    let habit = false
     if (gapS > 0.1 && worthS < gapS * 0.3) {
         // No single piece mends this drive, because its faults lean on each other. Name the dearest habit instead, but no
         // time: what it costs the better driver is not what this driver would win.
@@ -348,14 +354,23 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
             if (costS > worthS) {
                 worthS = costS
                 kind = name
-                habit = true
+                winner = null
+                wonS = 0
             }
         }
     }
     if (thumb > worthS) {
-        worthS = thumb
         kind = 'thumb'
-        habit = false
+        winner = null
+        wonS = thumb
+    }
+    if (winner?.speed !== undefined) {
+        // It was asked with the better driver's speeds held there, and those may have won it. Only what the pedal wins by
+        // itself is shown.
+        const { n, pedal } = winner
+        const drive = drivePlan(corner, { n, pedal, guardNm })
+        yield
+        wonS = drive === null || isOff(drive) ? 0 : Math.min(wonS, Math.min(base, mine.timeS) - drive.timeS)
     }
     const say = (): Said => {
         switch (kind) {
@@ -392,7 +407,7 @@ export function* coach(corner: Corner, mine: Drive, better: Better): Generator<u
         }
     }
     const [text, atM] = say()
-    return { kind, text, worthS: kind === 'none' || habit ? 0 : Math.min(worthS, gapS), atM, swaps: swaps.length }
+    return { kind, text, worthS: Math.max(0, Math.min(wonS, gapS)), atM, swaps: swaps.length }
 }
 
 /** All of it at once, for tests and the bot. */
