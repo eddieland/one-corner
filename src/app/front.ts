@@ -170,7 +170,8 @@ export function createFront(
     const sign = el('div', 'oc-sign')
     sign.hidden = true
     const wipe = el('div', 'oc-wipe')
-    front.append(title, clock, sign, review, switchRow, wipe)
+    // From back to front: the sign on the road may cover the buttons, but never what the coach says.
+    front.append(title, clock, switchRow, sign, review, wipe)
     root.append(front)
 
     let ladderFrom = 0

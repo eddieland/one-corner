@@ -319,10 +319,7 @@ body {
     }
 }
 @media (orientation: landscape) {
-    .is-review .oc-switches {
-        top: calc(env(safe-area-inset-top) + 122px);
-    }
-    /* Low and wide: one line for all of them. */
+    /* Wide: one line for all of them. */
     .oc-cars {
         flex-basis: auto;
     }
@@ -592,8 +589,13 @@ body {
         font-size: 42px;
     }
 }
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 560px) {
+    /* The key is not shown here, so the buttons go where it would be. */
+    .is-review .oc-switches {
+        top: calc(env(safe-area-inset-top) + 122px);
+    }
     .oc-say {
+        left: calc(env(safe-area-inset-left) + 18px);
         bottom: calc(env(safe-area-inset-bottom) + 90px);
     }
     .oc-say p {
@@ -613,7 +615,6 @@ body {
     opacity: 0.85;
 }
 .oc-sign {
-    z-index: 1;
     position: absolute;
     translate: -50% -100%;
     padding: 3px 9px 4px;
@@ -673,5 +674,14 @@ body {
     }
     .is-review .oc-switches {
         top: calc(env(safe-area-inset-top) + 118px);
+    }
+}
+/* The smallest phones, held sideways. */
+@media (orientation: landscape) and (max-height: 350px) {
+    .is-review .oc-switches {
+        top: calc(env(safe-area-inset-top) + 106px);
+    }
+    .oc-say p {
+        font-size: 16px;
     }
 }
