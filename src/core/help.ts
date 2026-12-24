@@ -3,9 +3,9 @@
  * thumb spin or lock the wheels. It only ever takes pedal away or brakes a little; steering is never touched, and the
  * car itself stays the same. It is slower than a good driver, which is the reason to switch it off.
  */
-import { pedalLimits } from './car.ts'
+import { driftFromRoad, pedalLimits } from './car.ts'
 import type { Car } from './car.ts'
-import { gripAt, readAt } from './corner.ts'
+import { HALF_ROAD_M, gripAt, readAt } from './corner.ts'
 import type { Corner } from './corner.ts'
 
 /** What the middle of the road allows with something to spare, m/s2 across and along. */
@@ -14,6 +14,10 @@ const ALONG = 7
 const SPARE = 0.92
 /** The hardest it brakes by itself. */
 const MOST_BRAKE = -0.65
+/** How far ahead it looks for the edge of the road, in seconds. */
+const EDGE_S = 0.7
+/** How hard it brakes one wheel against a swinging tail, for the cars whose tail can swing. */
+const GUARD_NM = 4500
 
 export class Help {
     private readonly speeds: Float32Array
@@ -37,7 +41,14 @@ export class Help {
     ease(car: Car, corner: Corner, pedal: number): number {
         const spareMs = readAt(this.speeds, car.s + car.speed * 0.2) - car.speed
         pedalLimits(car, corner, this.limits)
-        const most = Math.min(this.limits.gas * SPARE, Math.max(MOST_BRAKE, spareMs * 0.5))
+        car.guardNm = corner.kind.wheels ? GUARD_NM : 0
+        let most = Math.min(this.limits.gas * SPARE, Math.max(MOST_BRAKE, spareMs * 0.5))
+        if (corner.kind.wheels) {
+            // Pointing at the edge is too fast as well, whatever the bend allows. These cars pull out of a slow bend
+            // harder than a late thumb can follow.
+            const soonM = Math.abs(car.n + car.speed * Math.sin(driftFromRoad(car, corner)) * EDGE_S)
+            most = Math.min(most, Math.max(MOST_BRAKE, 0.4 * (1 - soonM + HALF_ROAD_M)))
+        }
         return Math.max(-this.limits.brake * SPARE, Math.min(pedal, most))
     }
 }

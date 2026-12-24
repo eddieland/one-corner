@@ -55,6 +55,57 @@ Most felt first.
 The crest is right: over a crest of 300 m radius at 100 km/h, 22 % of the grip is gone. So are braking, the nose that
 dives, the weight that arrives late and bounces, and the tail that comes round when the brake is held into the bend.
 
+## Three cars to choose from
+
+`src/core/kinds.ts` holds them, every change as an entry of its own. **As before** is the car above, to the last bit.
+The other two have the same weight, power, size and tire curve, and differ in what happens near the limit. Which one
+stays is for a player to say, and until then the first one is what everybody drives.
+
+One change after the other, each on top of the ones before it:
+
+| What changes                                                           | What it moves                                                | before | after  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------ | ------ | ------ |
+| Wheels have a speed of their own; one grip for every direction         | Largest slide, full gas in a bend at 60 km/h                 | 8 deg  | 22 deg |
+|                                                                        | 0 to 100 km/h                                                | 4.42 s | 4.87 s |
+|                                                                        | 100 km/h to 0                                                | 35.3 m | 39.4 m |
+| The engine holds back with no gas (400 N)                              | 100 km/h to 0                                                | 39.4 m | 37.8 m |
+|                                                                        | Turning after a lift at 80 km/h                              | 106 %  | 109 %  |
+| A bank presses the car down                                            | The Bowl's bank at 100 km/h                                  | 1.66 g | 2.40 g |
+| A wet tire gives its most at a smaller slip                            | Thumb at which it lets go in the rain                        | 0.64   | 0.55   |
+| Front wheels turn no faster than hands; a tire answers after 0.2 m     | Nothing these tests see. Hands are too slow for a fast slide |        |        |
+| **Steady**: a little less held back, a wing at the rear, softer brakes | Swing back from 30 degrees, a whole thumb against it         | 37 deg | 53 deg |
+| **Lively**: hardly anything held back, the rear nearer its limit       | The same                                                     | 53 deg | 78 deg |
+|                                                                        | Largest slide, a third of the brake in a bend                | 9 deg  | 39 deg |
+|                                                                        | Largest slide, full gas in a bend at 60 km/h                 | 22 deg | 28 deg |
+
+What got no better, or worse: understeer stays at 0.4 deg/g; lifting off still does little; the bank gives 2.4 g and not
+2.6; and 0 to 100 is now a little slow beside the real ones, because wheels and engine have to be spun up as well.
+
+Tried and thrown away: a rear with only 2 % more grip than the front spins by itself at 180 km/h, so the wing came in. A
+help that took pedal away when the car turned too fast let a newcomer off the road far more often. What works is what
+real cars have: with the help on, it brakes one front wheel against a tail that swings.
+
+A newcomer with a late, shaking thumb (`npm run newcomer`, 60 people, three tries each) stays on the road this often:
+
+|               | As before, help on | Steady | Lively | As before, no help | Steady | Lively |
+| ------------- | ------------------ | ------ | ------ | ------------------ | ------ | ------ |
+| The Elbow     | 100 %              | 100 %  | 100 %  | 42 %               | 43 %   | 43 %   |
+| Goat Turn     | 96 %               | 98 %   | 96 %   | 26 %               | 30 %   | 24 %   |
+| Long Wheat    | 99 %               | 100 %  | 100 %  | 50 %               | 48 %   | 43 %   |
+| The Shell     | 98 %               | 99 %   | 99 %   | 69 %               | 58 %   | 53 %   |
+| Two Sisters   | 100 %              | 100 %  | 100 %  | 20 %               | 29 %   | 31 %   |
+| Leap of Faith | 100 %              | 100 %  | 100 %  | 52 %               | 61 %   | 60 %   |
+| Lantern Rain  | 100 %              | 100 %  | 100 %  | 50 %               | 37 %   | 41 %   |
+| The Bowl      | 100 %              | 100 %  | 100 %  | 69 %               | 95 %   | 93 %   |
+
+It takes two things more from the help than the first car does: the one braked wheel, and less gas while the car points
+at the edge of the road. Without help, Lively in the rain is hard: the clumsy bot, which corrects itself, swings off in
+35 tries of 80.
+
+The coach is as right as before. Of 945 drives that left the road with no help, all 88 that were told the tail came
+round had a tail that did. "The tires had grip left" was wrong for 17 of 97 in the first car, 8 of 66 in Steady and 13
+of 75 in Lively.
+
 ## Not real, and meant to be
 
 - **The thumb asks for grip, not for an angle.** Full thumb is a little more slip than the best, at every speed. Driving
@@ -63,6 +114,8 @@ dives, the weight that arrives late and bounces, and the tail that comes round w
   at speed.
 - **The wheels point where the car goes,** so letting go straightens a slide. The same add-on does it and warns that too
   much damping makes a car "feel numb".
+- **Hands that hold back a swing.** The car resists a turn that is faster than its path: 5200 Nm for each rad/s in the
+  first car, 3500 in Steady, 1200 in Lively. A real car has nothing like it; a real driver does.
 - **Two axles.** Weight that moves from side to side is not there; its effect is in the grip of each axle.
 
 ## What the reading says

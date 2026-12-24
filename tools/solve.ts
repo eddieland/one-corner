@@ -1,22 +1,23 @@
 /**
  * Finds the better driver of ONE CORNER: a search over a line and a pedal, driven through the game's own physics.
  *
- *   node tools/solve.ts [corner id] [generations]
+ *   node tools/solve.ts [corner id or all] [generations] [car id]
  *
- * It writes src/core/better.json: the line and pedal of the fastest drive found that stays on the road.
+ * It writes the line and pedal of the fastest drive found that stays on the road to src/core/better.json, or for
+ * another car than the first to src/core/better-<car id>.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { asBetterFile } from '../src/core/better.ts'
-import { HALF_ROAD_M, layCorner } from '../src/core/corner.ts'
+import { HALF_ROAD_M, gripAt, layCorner } from '../src/core/corner.ts'
 import type { Corner } from '../src/core/corner.ts'
 import { CORNERS } from '../src/core/corners.ts'
 import { drivePlan, reach } from '../src/core/driver.ts'
 import type { Plan } from '../src/core/driver.ts'
+import { FIRST, kindOf } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import { minimize } from './cma.ts'
 
-const OUT = new URL('../src/core/better.json', import.meta.url)
 /** The better driver keeps this far inside the line at which a player is off. */
 const CARE_M = 0.35
 
@@ -36,7 +37,15 @@ function knotsOf(corner: Corner): Knots {
     line.push(Math.min(lengthM, turnOutM + 85), lengthM)
     const pedal: number[] = []
     const pedalEvery = Math.max(6, (turnOutM - turnInM + 100) / 24)
+    // The first car can stand on the gas wherever the road is straight. One whose wheels spin may have to hold back.
+    const straightEvery = corner.kind.wheels ? 30 : Infinity
+    for (let s = straightEvery - 30; s < turnInM - 100; s += straightEvery) {
+        pedal.push(s)
+    }
     for (let s = turnInM - 92; s < turnOutM + 25; s += pedalEvery) {
+        pedal.push(s)
+    }
+    for (let s = turnOutM + straightEvery + 5; s < lengthM; s += straightEvery) {
         pedal.push(s)
     }
     return { line, pedal }
@@ -79,7 +88,7 @@ function steps(knots: readonly number[], values: readonly number[], lengthM: num
         const to = knots[i + 1] ?? lengthM
         const t = Math.min(1, Math.max(0, (s - from) / (to - from)))
         const next = i + 1 < values.length ? (values[i + 1] ?? 1) : 1
-        out[s] = s <= from ? (i === 0 ? 1 : (values[i] ?? 0)) : (values[i] ?? 0) * (1 - t) + next * t
+        out[s] = s <= from ? (i === 0 && from > 0 ? 1 : (values[i] ?? 0)) : (values[i] ?? 0) * (1 - t) + next * t
         if (s < (knots[0] ?? 0)) {
             out[s] = 1
         }
@@ -116,13 +125,34 @@ function costOf(corner: Corner, knots: Knots, x: Float64Array): number {
         shaky += Math.abs((drive.steer[s] ?? 0) - (drive.steer[s - 1] ?? 0)) * 0.6
         slide += Math.max(0, (drive.push[s] ?? 0) - 1.2)
     }
+    // Wheels that lock make a late, hard brake a narrow target, and a long, light one an easy trap: little time is lost
+    // by it, but it teaches nothing. So each meter of it on the way to the bend costs something.
+    let drags = 0
+    for (let s = 1; corner.kind.wheels && s < corner.spec.turnInM; s++) {
+        const pedal = drive.pedal[s] ?? 0
+        drags += pedal < 0.1 ? Math.max(0, 1 - Math.max(0, -pedal) / (0.6 * gripAt(corner, s, 0))) : 0
+    }
     // A person can copy a calm pedal, so a nervous one has to earn its keep.
-    return drive.timeS + wide * 0.25 + shaky * 0.012 + slide * 0.012 + out * 5
+    return drive.timeS + wide * 0.25 + shaky * 0.012 + slide * 0.012 + drags * 0.003 + out * 5
+}
+
+/** The first car's better driver, as a place to start: its line, and its pedal with a gentler foot. */
+function likeTheFirst(corner: Corner, knots: Knots): Float64Array {
+    const text = readFileSync(new URL('../src/core/better.json', import.meta.url), 'utf8')
+    const { n, pedal } = asBetterFile(JSON.parse(text))[corner.spec.id] ?? { n: [], pedal: [] }
+    const most = gripAt(corner, 0, corner.spec.startN) < 0.9 ? 0.6 : 1
+    return Float64Array.from([
+        ...knots.line.slice(1).map((s) => (n[Math.round(s)] ?? 0) / 5),
+        ...knots.pedal.map((s) => Math.max(-0.8, Math.min(1, pedal[Math.round(s)] ?? 1)) * most),
+    ])
 }
 
 function solve(corner: Corner, generations: number): { plan: Plan; timeS: number; cost: number } {
     const knots = knotsOf(corner)
     const free = knots.line.length - 1
+    // A wheel that locks stays locked until the pedal comes well back: start below that.
+    const firstBrake = corner.kind.wheels ? -0.6 : -0.75
+    const firstGas = corner.kind.wheels && gripAt(corner, 0, corner.spec.startN) < 0.9 ? 0.5 : 1
     let best: { best: Float64Array; cost: number } | null = null
     // Starts at several speeds: how much brake to begin with decides which valley the search falls into.
     for (const [seed, brakesForM] of [15, 40, 70, 95].entries()) {
@@ -131,7 +161,13 @@ function solve(corner: Corner, generations: number): { plan: Plan; timeS: number
         for (let i = 0; i < knots.pedal.length; i++) {
             const s = knots.pedal[i] ?? 0
             start[free + i] =
-                s < corner.spec.turnInM + 5 - brakesForM ? 1 : i < first ? -0.75 : i < first + 4 ? 0.05 : 0.5
+                s < corner.spec.turnInM + 5 - brakesForM
+                    ? firstGas
+                    : i < first
+                      ? firstBrake
+                      : i < first + 4
+                        ? 0.05
+                        : 0.5
         }
         const found = minimize(
             (x) => costOf(corner, knots, x),
@@ -140,6 +176,13 @@ function solve(corner: Corner, generations: number): { plan: Plan; timeS: number
             Math.round(generations / 3),
             createRng(11 + seed),
         )
+        if (best === null || found.cost < best.cost) {
+            best = found
+        }
+    }
+    for (const spread of corner.kind.wheels ? [0.12, 0.25] : []) {
+        const start = likeTheFirst(corner, knots)
+        const found = minimize((x) => costOf(corner, knots, x), start, spread, generations, createRng(21))
         if (best === null || found.cost < best.cost) {
             best = found
         }
@@ -159,11 +202,13 @@ function solve(corner: Corner, generations: number): { plan: Plan; timeS: number
 
 const only = process.argv[2] ?? 'all'
 const generations = Number(process.argv[3] ?? 300)
+const kind = kindOf(process.argv[4])
+const OUT = new URL(`../src/core/better${kind === FIRST ? '' : `-${kind.id}`}.json`, import.meta.url)
 for (const spec of CORNERS) {
     if (only !== 'all' && only !== spec.id) {
         continue
     }
-    const corner = layCorner(spec)
+    const corner = layCorner(spec, kind)
     const { plan, timeS, cost } = solve(corner, generations)
     const text = readFileSync(OUT, { encoding: 'utf8', flag: 'a+' })
     const file: Record<string, unknown> = {

@@ -5,9 +5,13 @@
  *   - Braking moves weight to the front tires, so the nose dives and the car turns better with some brake left.
  *   - The weight arrives on a spring: let the brake go all at once and the nose bounces up, and the front lets go.
  *   - Each axle has one budget for speeding up, slowing down and turning together (the friction circle).
+ *
+ * There are two ways to spend that budget, and the car's kind says which (src/core/kinds.ts): in the first car a pedal is
+ * a force, in the others it works on wheels that have a speed of their own and can lock or spin.
  */
 import { gripAt, readAt, weightAt } from './corner.ts'
 import type { Corner } from './corner.ts'
+import type { Kind } from './kinds.ts'
 
 export const STEP_S = 1 / 240
 
@@ -21,16 +25,27 @@ const TALL_M = 0.46
 const GRIP = 1.22
 /** How much grip an axle loses, per part, when it carries more than its share. */
 const LOAD_FADE = 0.14
-const REAR_GRIP = 1.05
 /** The slip angle at which a tire gives the most, in radians. */
 export const BEST_SLIP = 0.115
 const SHAPE = 1.45
-const STIFF_FRONT = Math.tan(Math.PI / (2 * SHAPE)) / BEST_SLIP
-const STIFF_REAR = STIFF_FRONT * 1.12
+const BITE = Math.tan(Math.PI / (2 * SHAPE))
+const STIFF_FRONT = BITE / BEST_SLIP
+/** The rear tires are stiffer: they give their most at a smaller angle. */
+const REAR_STIFFER = 1.12
+const STIFF_REAR = STIFF_FRONT * REAR_STIFFER
+/** The best slip along the road: a wheel that turns this share faster or slower than the road goes by. */
+const BEST_ALONG = 0.12
+/** Both wheels of an axle, and at the rear the engine too, as the weight that a push at the rim has to move. */
+const RIMS_FRONT_KG = 20
+const RIMS_REAR_KG = 55
+/** How much faster than the road the rear wheels can turn before the engine is at its end. */
+const REVS_LEFT = 1.35
+const HALF_TRACK_M = 0.86
+/** One front wheel can brake with about this much. */
+const MOST_GUARD_NM = 2800
 /** A thumb all the way over asks for a little more slip than the best. */
 export const FULL_THUMB = 1.38
 const LOCK_RAD = 0.62
-const HANDS = 5200
 const POWER_W = 210_000
 const PULL_N = 5700
 /** A pedal at about 0.85 is the most the tires can use on a dry road. */
@@ -71,6 +86,13 @@ export interface Car {
     /** Weight per kilogram, for the crest. */
     weight: number
     timeS: number
+    /** Only a car with wheels of their own: the speed of their rims, m/s, and the sideways slip they have answered to. */
+    rimFront: number
+    rimRear: number
+    slipFront: number
+    slipRear: number
+    /** Set by the help: how hard it brakes one wheel against a tail that swings, Nm for each rad/s. */
+    guardNm: number
 }
 
 export function createCar(): Car {
@@ -94,6 +116,11 @@ export function createCar(): Car {
         pushRear: 0,
         weight: 9.81,
         timeS: 0,
+        rimFront: 0,
+        rimRear: 0,
+        slipFront: 0,
+        slipRear: 0,
+        guardNm: 0,
     }
 }
 
@@ -102,7 +129,10 @@ export function placeCar(car: Car, corner: Corner): void {
     car.n = corner.spec.startN
     car.y = corner.spec.startN
     car.speed = corner.spec.startSpeed
-    car.pedal = 1
+    car.rimFront = car.speed
+    car.rimRear = car.speed
+    // Wheels that can spin start on the pedal that holds this speed, until a thumb has landed.
+    car.pedal = corner.kind.wheels ? 0.3 : 1
 }
 
 /** Asked for `ask` budgets along the road, what a tire gives there, and what is left for turning. */
@@ -127,21 +157,34 @@ export function stepCar(car: Car, corner: Corner, thumb: number, pedal: number):
     const dt = STEP_S
     car.steer += limit(limit(thumb, 1) - car.steer, THUMB_PER_S * dt)
     car.pedal += limit(limit(pedal, 1) - car.pedal, PEDAL_PER_S * dt)
+    if (corner.kind.wheels) {
+        stepOnWheels(car, corner)
+    } else {
+        stepOnBudgets(car, corner)
+    }
+}
 
+/** The most each axle can hold, in newtons, with the weight where it is now. */
+const most = { front: 0, rear: 0 }
+function findMost(car: Car, weight: number, grip: number, kind: Kind): void {
+    const total = MASS * weight + DOWNFORCE * car.speed * car.speed
+    const shifted = (MASS * car.dive * TALL_M) / WHEELBASE_M + kind.airBack * DOWNFORCE * car.speed * car.speed
+    const even = (MASS * 9.81) / WHEELBASE_M
+    const loadFront = Math.max(150, (total * TO_REAR_M) / WHEELBASE_M - shifted)
+    const loadRear = Math.max(150, (total * TO_FRONT_M) / WHEELBASE_M + shifted)
+    most.front = grip * (1 - LOAD_FADE * (loadFront / (even * TO_REAR_M) - 1)) * loadFront
+    most.rear = grip * kind.rearGrip * (1 - LOAD_FADE * (loadRear / (even * TO_FRONT_M) - 1)) * loadRear
+}
+
+/** The first car. */
+function stepOnBudgets(car: Car, corner: Corner): void {
     const { speed } = car
     const v = Math.max(4, speed)
     const weight = weightAt(corner, car.s, speed)
     car.weight = weight
     const grip = GRIP * gripAt(corner, car.s, car.n)
-    const total = MASS * weight + DOWNFORCE * speed * speed
-    const shifted = (MASS * car.dive * TALL_M) / WHEELBASE_M
-    const even = (MASS * 9.81) / WHEELBASE_M
-    const loadFront = Math.max(150, (total * TO_REAR_M) / WHEELBASE_M - shifted)
-    const loadRear = Math.max(150, (total * TO_FRONT_M) / WHEELBASE_M + shifted)
-    const gripFront = grip * (1 - LOAD_FADE * (loadFront / (even * TO_REAR_M) - 1))
-    const gripRear = grip * REAR_GRIP * (1 - LOAD_FADE * (loadRear / (even * TO_FRONT_M) - 1))
-    const mostFront = gripFront * loadFront
-    const mostRear = gripRear * loadRear
+    findMost(car, weight, grip, corner.kind)
+    const { front: mostFront, rear: mostRear } = most
 
     // Along the road.
     const brake = Math.max(0, -car.pedal) * BRAKE_N
@@ -165,6 +208,118 @@ export function stepCar(car: Car, corner: Corner, thumb: number, pedal: number):
     const acrossFront = mostFront * turnFront * Math.sin(SHAPE * Math.atan(STIFF_FRONT * slipFront))
     const acrossRear = mostRear * turnRear * Math.sin(SHAPE * Math.atan(STIFF_REAR * slipRear))
 
+    move(car, corner, alongFront, acrossFront, alongRear, acrossRear)
+    car.used = Math.min(
+        1,
+        (Math.hypot(alongFront, acrossFront) + Math.hypot(alongRear, acrossRear)) / (mostFront + mostRear),
+    )
+    car.pushFront = Math.max(Math.abs(slipFront) / BEST_SLIP, askFront)
+    car.pushRear = Math.max((Math.abs(slipRear) / BEST_SLIP) * 1.12, askRear)
+}
+
+/** What the grip of a tire comes to at a slip, where 1 is the best one. Past it a little is lost. */
+function curve(slip: number): number {
+    return Math.sin(SHAPE * Math.atan(BITE * slip))
+}
+
+/** A wet tire is as stiff as a dry one and has less to give, so it gives it sooner. */
+function bestSlip(kind: Kind, road: number): number {
+    return BEST_SLIP * (kind.wetSlip + (1 - kind.wetSlip) * Math.min(1, road))
+}
+
+/** One axle for one step: its rims' speed changes, and the grip goes where the rubber is dragged. */
+const axle = { rim: 0, along: 0, across: 0, slip: 0 }
+function roll(
+    top: number,
+    rim: number,
+    v: number,
+    slip: number,
+    best: number,
+    inertia: number,
+    push: number,
+    brake: number,
+): void {
+    const before = Math.hypot((rim - v) / v / BEST_ALONG, slip / best)
+    // Newtons for each unit of slip along the road: the same for all directions, once each is measured by its best.
+    const stiff = (top * curve(Math.max(1e-4, before))) / Math.max(1e-4, before)
+    const hold = stiff / (BEST_ALONG * v)
+    // Solved for the end of the step, so that a light wheel on a stiff tire stays calm at any speed.
+    const turn = (torque: number): number => ((inertia / STEP_S) * rim + torque + hold * v) / (inertia / STEP_S + hold)
+    // A brake can stop a wheel but not turn it backwards.
+    axle.rim = Math.max(0, turn(push - brake))
+    axle.slip = Math.hypot((axle.rim - v) / v / BEST_ALONG, slip / best)
+    const now = (top * curve(Math.max(1e-4, axle.slip))) / Math.max(1e-4, axle.slip)
+    axle.along = (now * (axle.rim - v)) / v / BEST_ALONG
+    axle.across = (now * slip) / best
+}
+
+/** A car whose wheels have a speed of their own, with one slip and one grip for every direction. */
+function stepOnWheels(car: Car, corner: Corner): void {
+    const dt = STEP_S
+    const { kind } = corner
+    const { speed } = car
+    const v = Math.max(4, speed)
+    const bank = readAt(corner.bank, car.s)
+    // In a banked bend the road pushes back: what holds the car across also presses it down.
+    const weight = Math.max(1, weightAt(corner, car.s, speed) - (kind.presses ? car.lean * bank : 0))
+    car.weight = weight
+    const road = gripAt(corner, car.s, car.n)
+    findMost(car, weight, GRIP * road, kind)
+    const { front: mostFront, rear: mostRear } = most
+    const best = bestSlip(kind, road)
+
+    const going = Math.atan2(car.side, v)
+    const bendAngle = (WHEELBASE_M * 1.2 * weight) / Math.max(120, v * v)
+    const wanted = limit(going + car.steer * (BEST_SLIP * FULL_THUMB + bendAngle), LOCK_RAD)
+    car.wheelAngle += limit(wanted - car.wheelAngle, kind.turnRate * dt)
+    const answered = (speed * dt) / (kind.delayM + speed * dt)
+    const slipFront = car.wheelAngle - Math.atan2(car.side + TO_FRONT_M * car.yawRate, v)
+    const slipRear = -Math.atan2(car.side - TO_REAR_M * car.yawRate, v)
+    car.slipFront += (slipFront - car.slipFront) * answered
+    car.slipRear += (slipRear - car.slipRear) * answered
+
+    const brake = Math.max(0, -car.pedal) * BRAKE_N * kind.brakes
+    const gas = Math.max(0, car.pedal)
+    // Power is force at the rim times its speed, so wheels that spin are pushed less, until the engine turns no faster.
+    const push =
+        gas * Math.min(PULL_N, POWER_W / Math.max(v, car.rimRear)) -
+        (1 - gas) * kind.engineBrakeN * Math.min(1, speed / 12)
+    roll(mostFront, car.rimFront, v, car.slipFront, best, RIMS_FRONT_KG, 0, brake * BRAKE_FRONT)
+    const { along: alongFront, across: acrossFront } = axle
+    car.rimFront = axle.rim
+    car.pushFront = axle.slip
+    roll(mostRear, car.rimRear, v, car.slipRear, best / REAR_STIFFER, RIMS_REAR_KG, push, brake * (1 - BRAKE_FRONT))
+    const { along: alongRear, across: acrossRear } = axle
+    car.rimRear = Math.min(axle.rim, v * REVS_LEFT + 3)
+    car.pushRear = axle.slip
+    car.used = (Math.hypot(alongFront, acrossFront) + Math.hypot(alongRear, acrossRear)) / (mostFront + mostRear)
+    move(car, corner, alongFront, acrossFront, alongRear, acrossRear)
+    if (car.guardNm > 0) {
+        guard(car, (acrossRear + acrossFront) / MASS)
+    }
+}
+
+/** What stability control does: one front wheel is braked against the swing, which also costs a little speed. */
+function guard(car: Car, across: number): void {
+    const v = Math.max(4, car.speed)
+    const swing = car.yawRate - across / v
+    const moment = limit(car.guardNm * swing, MOST_GUARD_NM)
+    car.yawRate -= (moment / INERTIA) * STEP_S
+    car.speed = Math.max(2.5, car.speed - (Math.abs(moment) / HALF_TRACK_M / MASS) * STEP_S)
+}
+
+/** What the four forces of the tires do to the car in one step, with the air, the slope and the grass. */
+function move(
+    car: Car,
+    corner: Corner,
+    alongFront: number,
+    acrossFront: number,
+    alongRear: number,
+    acrossRear: number,
+): void {
+    const dt = STEP_S
+    const { speed } = car
+    const v = Math.max(4, speed)
     const grade = readAt(corner.grade, car.s)
     const bank = readAt(corner.bank, car.s)
     const off = Math.max(0, Math.min(1, (Math.abs(car.n) - 6) / 1.2))
@@ -179,7 +334,7 @@ export function stepCar(car: Car, corner: Corner, thumb: number, pedal: number):
     const spin =
         (TO_FRONT_M * (acrossFront * cos + alongFront * sin) -
             TO_REAR_M * acrossRear -
-            HANDS * (car.yawRate - across / v)) /
+            corner.kind.handsNm * (car.yawRate - across / v)) /
         INERTIA
 
     car.speed = Math.max(2.5, speed + (forward + car.side * car.yawRate) * dt)
@@ -194,13 +349,6 @@ export function stepCar(car: Car, corner: Corner, thumb: number, pedal: number):
     car.diveRate += (SPRING * SPRING * (forward + 9.81 * grade - car.dive) - 2 * DAMPING * SPRING * car.diveRate) * dt
     car.dive += car.diveRate * dt
     car.lean += (across + 9.81 * bank - car.lean) * Math.min(1, 14 * dt)
-
-    car.used = Math.min(
-        1,
-        (Math.hypot(alongFront, acrossFront) + Math.hypot(alongRear, acrossRear)) / (mostFront + mostRear),
-    )
-    car.pushFront = Math.max(Math.abs(slipFront) / BEST_SLIP, askFront)
-    car.pushRear = Math.max((Math.abs(slipRear) / BEST_SLIP) * 1.12, askRear)
     car.timeS += dt
     findPlace(car, corner)
 }
@@ -211,21 +359,38 @@ export function stepCar(car: Car, corner: Corner, thumb: number, pedal: number):
  */
 export function pedalLimits(car: Car, corner: Corner, out: { gas: number; brake: number }): void {
     const v = Math.max(4, car.speed)
-    const total = MASS * car.weight + DOWNFORCE * car.speed * car.speed
-    const shifted = (MASS * car.dive * TALL_M) / WHEELBASE_M
-    const even = (MASS * 9.81) / WHEELBASE_M
-    const loadFront = Math.max(150, (total * TO_REAR_M) / WHEELBASE_M - shifted)
-    const loadRear = Math.max(150, (total * TO_FRONT_M) / WHEELBASE_M + shifted)
-    const grip = GRIP * gripAt(corner, car.s, car.n)
-    const mostFront = grip * (1 - LOAD_FADE * (loadFront / (even * TO_REAR_M) - 1)) * loadFront
-    const mostRear = grip * REAR_GRIP * (1 - LOAD_FADE * (loadRear / (even * TO_FRONT_M) - 1)) * loadRear
+    findMost(car, car.weight, GRIP * gripAt(corner, car.s, car.n), corner.kind)
+    const { front: mostFront, rear: mostRear } = most
+    const strength = BRAKE_N * corner.kind.brakes
     const across = Math.abs(car.lean) * MASS
     const front = Math.min(1, (across * TO_REAR_M) / WHEELBASE_M / mostFront)
     const rear = Math.min(1, (across * TO_FRONT_M) / WHEELBASE_M / mostRear)
     out.gas = (Math.sqrt((1 - rear * rear) / 0.9324) * mostRear) / Math.min(PULL_N, POWER_W / v)
-    out.brake = (Math.sqrt((1 - front * front) / 0.9324) * mostFront) / (BRAKE_N * BRAKE_FRONT)
+    out.brake = (Math.sqrt((1 - front * front) / 0.9324) * mostFront) / (strength * BRAKE_FRONT)
     out.gas = Math.min(1, out.gas, mostRear / Math.min(PULL_N, POWER_W / v))
-    out.brake = Math.min(1, out.brake, mostFront / (BRAKE_N * BRAKE_FRONT))
+    out.brake = Math.min(1, out.brake, mostFront / (strength * BRAKE_FRONT))
+    if (corner.kind.wheels) {
+        out.brake = Math.min(out.brake, rearHolds(car, corner, (across * TO_FRONT_M) / WHEELBASE_M, mostRear))
+    }
+}
+
+/** The most brake with which the rear tires still hold the car in its bend, once the weight has gone forward. */
+function rearHolds(car: Car, corner: Corner, across: number, now: number): number {
+    const grip = GRIP * gripAt(corner, car.s, car.n) * corner.kind.rearGrip
+    const strength = BRAKE_N * corner.kind.brakes
+    let [low, high] = [0, 1]
+    for (let i = 0; i < 7; i++) {
+        const brake = (low + high) / 2
+        const pulls = (brake * strength) / MASS
+        const there = now - (grip * MASS * Math.max(0, pulls + Math.min(0, car.dive)) * TALL_M) / WHEELBASE_M
+        const along = brake * strength * (1 - BRAKE_FRONT) + corner.kind.engineBrakeN
+        if (there > 0 && Math.hypot(across, along) < there) {
+            low = brake
+        } else {
+            high = brake
+        }
+    }
+    return low
 }
 
 /** Follow the car along the road: one correction a step is plenty at four steps a meter. */
@@ -247,16 +412,30 @@ export function driftFromRoad(car: Car, corner: Corner): number {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
+/** How far over the thumb may be until the front tires have given their most, 0 to 1. A brake leaves them less. */
+export function thumbLimit(car: Car, corner: Corner): number {
+    const v = Math.max(4, car.speed)
+    const side = Math.sign(car.steer) || 1
+    const braked = corner.kind.wheels ? (car.rimFront - v) / v / BEST_ALONG : 0
+    const best = bestSlip(corner.kind, gripAt(corner, car.s, car.n)) * Math.sqrt(Math.max(0, 1 - braked * braked))
+    const turns = Math.atan2(car.side + TO_FRONT_M * car.yawRate, v) - Math.atan2(car.side, v)
+    const bendAngle = (WHEELBASE_M * 1.2 * car.weight) / Math.max(120, v * v)
+    return Math.max(0, Math.min(1, (best + side * turns) / (BEST_SLIP * FULL_THUMB + bendAngle)))
+}
+
 /** The thumb that would bend the car's path this much right now, with the weight where it is. */
 export function thumbForPull(car: Car, corner: Corner, pull: number): number {
-    const total = MASS * weightAt(corner, car.s, car.speed) + DOWNFORCE * car.speed * car.speed
-    const most =
+    const weight = corner.kind.wheels ? car.weight : weightAt(corner, car.s, car.speed)
+    const total = MASS * weight + DOWNFORCE * car.speed * car.speed
+    const front =
         GRIP *
         gripAt(corner, car.s, car.n) *
         ((total * TO_REAR_M) / WHEELBASE_M - (MASS * car.dive * TALL_M) / WHEELBASE_M)
-    const wanted = limit(((pull + 9.81 * readAt(corner.bank, car.s)) * MASS * TO_REAR_M) / WHEELBASE_M / most, 0.985)
-    const slip = Math.tan(Math.asin(wanted) / SHAPE) / STIFF_FRONT
+    const wanted = limit(((pull + 9.81 * readAt(corner.bank, car.s)) * MASS * TO_REAR_M) / WHEELBASE_M / front, 0.985)
+    const slip =
+        (Math.tan(Math.asin(wanted) / SHAPE) / STIFF_FRONT) *
+        (bestSlip(corner.kind, gripAt(corner, car.s, car.n)) / BEST_SLIP)
     const v = Math.max(4, car.speed)
-    const bendAngle = (WHEELBASE_M * 1.2 * weightAt(corner, car.s, car.speed)) / Math.max(120, v * v)
+    const bendAngle = (WHEELBASE_M * 1.2 * weight) / Math.max(120, v * v)
     return limit((slip + (TO_FRONT_M * car.yawRate) / v) / (BEST_SLIP * FULL_THUMB + bendAngle), 1)
 }
