@@ -11,7 +11,7 @@ import { CORNERS } from '../src/core/corners.ts'
 import { Recorder, drivePlan, isOff, steerAlong } from '../src/core/driver.ts'
 import type { Drive } from '../src/core/driver.ts'
 import { Help } from '../src/core/help.ts'
-import { FIRST, KINDS } from '../src/core/kinds.ts'
+import { FIRST, KINDS, LIVELY } from '../src/core/kinds.ts'
 import type { Kind } from '../src/core/kinds.ts'
 import { createRng } from '../src/core/rng.ts'
 import { BETTER, betterOf, clumsyDrive, mend } from './bot.ts'
@@ -28,6 +28,8 @@ const FLAT = {
     turnInM: 300,
     turnOutM: 600,
 } as const satisfies CornerSpec
+
+const cornerOf = (id: string): CornerSpec => CORNERS.find((spec) => spec.id === id) ?? assert.fail(id)
 
 /** How hard the car turns after a second, in m/s2, with this pedal. */
 function turnsWith(kind: Kind, pedal: number): number {
@@ -304,4 +306,48 @@ test('a drive with the help on can be driven again by the coach, held tail and a
         // The others have their speeds held as well, and then every one of them is.
         assert.ok(missed <= 28, `${kind.id}: ${missed} of 80`)
     }
+})
+
+test('a plan is driven with the hold on the tail that it names', () => {
+    const corner = layCorner(cornerOf('elbow'), LIVELY)
+    const { plan } = betterOf(corner)
+    // The better driver slides enough for the held wheel to matter.
+    const [held, same, free] = [4500, 4500, 0].map((guardNm) => drivePlan(corner, { ...plan, guardNm }))
+    assert.equal(held?.guardNm, 4500, 'and the drive remembers it')
+    assert.equal(held.timeS, same?.timeS)
+    assert.ok(Math.abs(held.timeS - (free?.timeS ?? held.timeS)) > 0.05, `${held.timeS} and ${free?.timeS}`)
+})
+
+test('the wheel that the help brakes holds less in the rain than on a dry road', () => {
+    const [dry, wet] = [false, true].map((rain) => {
+        const road = layCorner({ ...FLAT, ...(rain ? { grip: () => 0.4 } : {}) }, LIVELY)
+        const [held, free] = [4500, 0].map((guardNm) => {
+            const car = createCar()
+            placeCar(car, road)
+            Object.assign(car, { yawRate: 2, guardNm })
+            stepCar(car, road, 0, 0)
+            return car.yawRate
+        })
+        return (free ?? 0) - (held ?? 0)
+    })
+    assert.ok((wet ?? 9) > 0 && (wet ?? 9) < (dry ?? 0) * 0.6, `${dry} dry, ${wet} wet`)
+})
+
+test('the coach names no time that only holding the speeds of a drive has cost', () => {
+    // This drive cannot be driven again freely. Its gas was once said to be worth 0.87 s, and wins 0.11 s.
+    const corner = layCorner(cornerOf('elbow'), LIVELY)
+    const { drive } = newcomers(corner, HELPED, 9)[8] ?? assert.fail('nobody drove')
+    const hint = coachNow(corner, drive, betterOf(corner))
+    assert.ok(hint.kind !== 'gas' || hint.worthS < 0.16, `${hint.kind} ${hint.worthS}`)
+})
+
+test('the coach asks about a helped drive with the hold of the help', () => {
+    const differ = ['elbow', 'goat'].flatMap((id) => {
+        const corner = layCorner(cornerOf(id), LIVELY)
+        return newcomers(corner, HELPED, 8).map(({ drive }) => {
+            const worth = (guardNm: number): number => coachNow(corner, { ...drive, guardNm }, betterOf(corner)).worthS
+            return worth(drive.guardNm) !== worth(0)
+        })
+    })
+    assert.ok(differ.includes(true))
 })
