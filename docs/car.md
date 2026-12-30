@@ -1,6 +1,6 @@
 # The car
 
-How the car works, put through the tests a real one goes through (`npm run track`), beside numbers of real cars.
+How the car works, put through the tests a real one goes through (`pnpm track`), beside numbers of real cars.
 
 The car is 860 kg with 210 kW at the rear wheels, a 2.6 m wheelbase and sticky tires: a small open sports car. It has
 two axles and not four wheels.
@@ -92,7 +92,7 @@ real cars have: with the help on, one front wheel is braked while the car turns 
 Not everything is harder: from 45 degrees, where the first car spins, Steady comes back in 1.93 s and Lively in 1.40 s
 if the thumb lets go. What they punish is a thumb that holds on.
 
-A newcomer with a late, shaking thumb (`npm run newcomer`, 60 people, three tries each) stays on the road this often:
+A newcomer with a late, shaking thumb (`pnpm newcomer`, 60 people, three tries each) stays on the road this often:
 
 |               | As before, help on | Steady | Lively | As before, no help | Steady | Lively |
 | ------------- | ------------------ | ------ | ------ | ------------------ | ------ | ------ |

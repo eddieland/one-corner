@@ -2,7 +2,7 @@
  * The test track: the tests a real car goes through, on a pad with no edges, so that its numbers can stand beside
  * published ones. Nothing here is a driver: a thumb is held, moved or let go, and the car is read.
  *
- *   npm run track        every test, one line each and one column for each car
+ *   pnpm track           every test, one line each and one column for each car
  */
 import { createCar, placeCar, stepCar, STEP_S } from '../src/core/car.ts'
 import type { Car } from '../src/core/car.ts'

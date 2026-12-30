@@ -9,8 +9,8 @@ renderer setup, the resolution governor, the seeded random numbers and the noise
 ## Run it
 
 ```sh
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open the address it prints, best at the size of a phone held upright. The left thumb steers. The right thumb stands on a
@@ -50,9 +50,9 @@ works, how it does beside real ones, and what in it is not real.
 
 ## Measured
 
-By two bots, not by people. `npm run bot` is a clumsy driver that only listens to the coach, and gets faster on all
-eight corners. `npm run newcomer` has never played: its thumb shakes and is a third of a second late. Its tries that
-stay on the road (60 people, three tries each), with the short pad and the first steering, and with what is there now:
+By two bots, not by people. `pnpm bot` is a clumsy driver that only listens to the coach, and gets faster on all eight
+corners. `pnpm newcomer` has never played: its thumb shakes and is a third of a second late. Its tries that stay on the
+road (60 people, three tries each), with the short pad and the first steering, and with what is there now:
 
 |               | before | long pedal, calmer steering | and help |
 | ------------- | ------ | --------------------------- | -------- |

@@ -1,10 +1,10 @@
 /**
  * Opens the built page as a phone does, drives one corner with two thumbs on the glass and reads what the coach says.
  *
- *   npm run build && npm run drive                      the page in dist/
- *   npm run drive -- --at https://example.com/          a page somewhere else, at its real address
- *   npm run drive -- --car lively                       another car, taken with a tap as a person does
- *   npm run drive -- --shots <folder>                   keeps a picture of the start, the drive and the review
+ *   pnpm build && pnpm drive                            the page in dist/
+ *   pnpm drive --at https://example.com/                a page somewhere else, at its real address
+ *   pnpm drive --car lively                             another car, taken with a tap as a person does
+ *   pnpm drive --shots <folder>                         keeps a picture of the start, the drive and the review
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
  */
@@ -98,7 +98,7 @@ async function finger(cdp: CDPSession, type: 'touchStart' | 'touchMove', id: num
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run npm run build')
+assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run pnpm build')
 const server = options.at === undefined ? await preview({ root, logLevel: 'error' }) : null
 const address = options.at ?? server?.resolvedUrls?.local[0] ?? ''
 const { shots } = options
